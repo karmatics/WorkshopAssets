@@ -1,0 +1,74 @@
+{
+  "name": "WorkshopAssets",
+  "version": "1.4.0",
+  "description": "Standalone Workshop 3D Asset Catalog: canonical +Z-front local-origin assets, external GLB/app adapters, oriented bounding-box mode, 1-by-1 inspector, support surfaces, materials, furniture, props, FX & MIDI.",
+  "type": "luno-web-app",
+  "mainClass": "WorkshopAssets",
+  "entrypoint": {
+    "file": "WorkshopAssets.js",
+    "class": "WorkshopAssets",
+    "method": "run"
+  },
+  "main": [
+    "WorkshopMaterials.js",
+    "AssetCatalog.js",
+    "ExternalAssetAdapters.js",
+    "WorkshopFurniture.js",
+    "WorkshopPropsAndPlants.js",
+    "TeslaCoilFX.js",
+    "Microphone3D.js",
+    "GlbPropInspector.js",
+    "MidiControllerProfiles.js",
+    "MidiSurface2D.js",
+    "SceneControlRouter.js",
+    "WorkshopMidiBridge.js",
+    "WorkshopAssets.js"
+  ],
+  "slices": {
+    "viewer": {
+      "files": [
+        "WorkshopMaterials.js",
+        "AssetCatalog.js",
+        "ExternalAssetAdapters.js",
+        "WorkshopFurniture.js",
+        "WorkshopPropsAndPlants.js",
+        "TeslaCoilFX.js",
+        "Microphone3D.js",
+        "GlbPropInspector.js",
+        "MidiControllerProfiles.js",
+        "MidiSurface2D.js",
+        "SceneControlRouter.js",
+        "WorkshopMidiBridge.js",
+        "WorkshopAssets.js"
+      ],
+      "description": "Workshop asset catalog, external adapters, props, FX, GLB inspector & MIDI hardware modules"
+    }
+  },
+  "library": [
+    "DomBasics.js",
+    "UITools.js",
+    "PopupBox.js",
+    "KeyCommandHandler.js",
+    "ThreeJSLoader.js",
+    "Simple3dShapes.js",
+    "ModelLoader.js",
+    "PlaneDrag3D.js",
+    "ViewDepth3D.js",
+    "SupportSurface3D.js",
+    "HierarchyGroupKit.js",
+    "MaterialStudio3D.js",
+    "SelectionOutlineFX.js",
+    "TentativeSnap3D.js",
+    "AccuDrawManipulator.js",
+    "ScenePropKit.js",
+    "CameraViewTools.js",
+    "SceneObjectInteractor.js",
+    "JogShuttleWheel.js"
+  ],
+  "styles": [
+    "basic3d.css"
+  ],
+  "processedCountSinceCheckpoint": 0,
+  "lastCheckpointTime": "2026-12-03T23:55:00.000Z",
+  "pendingCheckpointDescription": "Step 4: Added ExternalAssetAdapters, async asset building, and Oriented Bounding-Box-Only display mode"
+}
