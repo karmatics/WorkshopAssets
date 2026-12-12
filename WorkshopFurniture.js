@@ -406,358 +406,70 @@ class WorkshopFurniture {
   }
 
   static registerCatalogAssets() {
-      if (this._catalogRegistered || typeof globalThis.AssetCatalog === 'undefined') return;
-      this._catalogRegistered = true;
-      const AC = globalThis.AssetCatalog;
+          if (this._catalogRegistered || typeof globalThis.AssetCatalog === 'undefined') return;
+          this._catalogRegistered = true;
+          const AC = globalThis.AssetCatalog;
 
-      AC.register({
-        id: 'triple_monitors',
-        name: 'Triple Monitor Rig',
-        category: 'electronics',
-        attachment: 'tabletop',
-        seatable: true,
-        build(ctx, g) {
-          ctx.cyl(g, 0.03, 0.04, 0.52, 10, 'darkMetal', [0, 0.26, -0.09]);
-          ctx.box(g, 1.35, 0.04, 0.04, 'steel', [0, 0.355, -0.06]);
-          // Center scope monitor (+Z front)
-          ctx.box(g, 0.74, 0.42, 0.04, 'darkMetal', [0, 0.365, 0.01]);
-          const cs = ctx.box(g, 0.68, 0.36, 0.015, 'screenScope', [0, 0.365, 0.035]);
-          cs.name = 'workshopCenterMonitorScreen';
-          // Left angled monitor
-          ctx.box(g, 0.50, 0.36, 0.04, 'darkMetal', [-0.62, 0.345, 0.13], [0, 0.42, 0]);
-          ctx.box(g, 0.45, 0.31, 0.015, 'screenCyan', [-0.60, 0.345, 0.15], [0, 0.42, 0]);
-          // Right vertical amber monitor
-          ctx.box(g, 0.34, 0.52, 0.04, 'darkMetal', [0.60, 0.385, 0.13], [0, -0.38, 0]);
-          ctx.box(g, 0.29, 0.46, 0.015, 'accentAmber', [0.58, 0.385, 0.15], [0, -0.38, 0]);
-        }
-      });
-
-      AC.register({
-        id: 'desk_mat_keyboard',
-        name: 'Desk Mat, Keyboard & Mouse',
-        category: 'electronics',
-        attachment: 'tabletop',
-        seatable: true,
-        build(ctx, g) {
-          ctx.box(g, 0.72, 0.012, 0.42, 'crateTeal', [0, 0.006, 0]);
-          ctx.box(g, 0.42, 0.022, 0.14, 'darkMetal', [-0.08, 0.021, 0.08]);
-          ctx.box(g, 0.06, 0.020, 0.10, 'darkMetal', [0.23, 0.020, 0.08]);
-        }
-      });
-
-      AC.register({
-        id: 'main_workbench',
-        name: 'L-Shaped Main Workbench',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: true,
-        nestedAssets: ['triple_monitors', 'desk_mat_keyboard'],
-        supportSurfaces: [
-          { idSuffix: 'main_top', label: 'Main Workbench Top', topY: 0.895, minX: -1.45, maxX: 1.45, minZ: -0.43, maxZ: 0.43, priority: 5 },
-          { idSuffix: 'right_wing', label: 'Workbench Right Wing', topY: 0.895, minX: 0.74, maxX: 1.46, minZ: 0.41, maxZ: 1.43, priority: 5 }
-        ],
-        cameraHint: { dir: [0.55, 0.48, 0.82], orbitRad: 0 },
-        build(ctx, g, opts = {}) {
-          ctx.box(g, 2.90, 0.07, 0.86, 'woodPlank', [0, 0.86, 0]);
-          ctx.box(g, 0.72, 0.07, 1.02, 'woodPlank', [1.10, 0.86, 0.92]);
-          [[-1.38, -0.35], [-1.38, 0.35], [1.38, -0.35], [1.38, 0.35], [1.38, 1.35], [0.82, 1.35]].forEach(([lx, lz]) => {
-            ctx.box(g, 0.07, 0.83, 0.07, 'darkMetal', [lx, 0.415, lz]);
-          });
-          ctx.box(g, 2.75, 0.05, 0.05, 'darkMetal', [0, 0.22, -0.35]);
-          // Drawer cabinet facing +Z
-          ctx.box(g, 0.54, 0.72, 0.70, 'darkMetal', [-0.98, 0.36, 0.02]);
-          [0.14, 0.36, 0.58].forEach((dy) => {
-            ctx.box(g, 0.48, 0.16, 0.03, 'steel', [-0.98, dy, 0.38]);
-          });
-          if (opts.includeChildren !== false) {
-            ctx.mountChild(g, 'triple_monitors', [0, 0.895, -0.26], 0, opts);
-            ctx.mountChild(g, 'desk_mat_keyboard', [0, 0.895, 0.21], 0, opts);
-          }
-        }
-      });
-
-      AC.register({
-        id: 'primitive_desk_chair',
-        name: 'Task Chair (Procedural)',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'seat', label: 'Chair Seat', topY: 0.525, cx: 0, cz: 0, radius: 0.21 }],
-        build(ctx, g) {
-          ctx.cyl(g, 0.05, 0.05, 0.42, 10, 'steel', [0, 0.25, 0]);
-          for (let a = 0; a < 5; a++) {
-            const ang = (a * Math.PI * 2) / 5;
-            ctx.box(g, 0.28, 0.035, 0.04, 'darkMetal', [Math.cos(ang) * 0.14, 0.0175, Math.sin(ang) * 0.14], [0, -ang, 0]);
-          }
-          ctx.cyl(g, 0.21, 0.21, 0.07, 16, 'darkMetal', [0, 0.49, 0]);
-          ctx.box(g, 0.36, 0.26, 0.06, 'darkMetal', [0, 0.72, -0.18], [0.15, 0, 0]);
-        }
-      });
-
-      AC.register({
-        id: 'storage_crate',
-        name: 'Industrial Storage Crate',
-        category: 'storage',
-        attachment: 'tabletop',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'top', label: 'Crate Top', topY: 0.32, minX: -0.22, maxX: 0.22, minZ: -0.21, maxZ: 0.21 }],
-        build(ctx, g, opts = {}) {
-          const matKey = opts.colorKey || 'crateAmber';
-          ctx.box(g, 0.44, 0.32, 0.42, matKey, [0, 0.16, 0]);
-          ctx.box(g, 0.16, 0.04, 0.02, 'steel', [0, 0.22, 0.215]);
-        }
-      });
-
-      AC.register({
-        id: 'storage_rack',
-        name: '5-Tier Industrial Storage Rack',
-        category: 'storage',
-        attachment: 'floor',
-        seatable: true,
-        nestedAssets: ['storage_crate'],
-        supportSurfaces: [0.26, 0.78, 1.30, 1.82, 2.34].map((topY, idx) => ({
-          idSuffix: `tier_${idx}`, label: `Shelf Tier ${idx + 1}`, topY, minX: -0.50, maxX: 0.50, minZ: -0.28, maxZ: 0.28, priority: 4
-        })),
-        build(ctx, g, opts = {}) {
-          [-0.48, 0.48].forEach((dx) => {
-            [-0.26, 0.26].forEach((dz) => {
-              ctx.box(g, 0.045, 2.42, 0.045, 'darkMetal', [dx, 1.21, dz]);
-            });
-          });
-          [0.24, 0.76, 1.28, 1.80, 2.32].forEach((sy, tierIdx) => {
-            ctx.box(g, 1.00, 0.04, 0.56, 'woodPlank', [0, sy, 0]);
-            if (opts.includeChildren === false) return;
-            if (tierIdx === 0) {
-              ctx.box(g, 0.42, 0.32, 0.44, 'crateAmber', [-0.22, sy + 0.18, 0.02]);
-              ctx.box(g, 0.42, 0.32, 0.44, 'crateTeal', [0.24, sy + 0.18, 0.02]);
-            } else if (tierIdx === 1) {
-              ctx.box(g, 0.38, 0.26, 0.42, 'crateTeal', [-0.20, sy + 0.15, 0.02]);
-              ctx.cyl(g, 0.11, 0.11, 0.34, 12, 'copper', [0.24, sy + 0.19, 0.02]);
-            } else if (tierIdx === 2) {
-              ctx.box(g, 0.36, 0.30, 0.36, 'steel', [-0.18, sy + 0.17, 0.02]);
-              ctx.cyl(g, 0.14, 0.14, 0.14, 14, 'copper', [0.24, sy + 0.09, 0.02], [Math.PI * 0.5, 0, 0]);
-            } else if (tierIdx === 3) {
-              ctx.box(g, 0.44, 0.24, 0.40, 'crateRed', [0.15, sy + 0.14, 0.02]);
-              ctx.box(g, 0.34, 0.28, 0.38, 'darkMetal', [-0.24, sy + 0.16, 0.02]);
+          AC.register({
+            id: 'triple_monitors', name: 'Side Wing Monitors (Flanking Studio Display)', category: 'electronics', attachment: 'tabletop', seatable: true,
+            build(ctx, g) {
+              // Two angled side telemetry monitors leaving a clean center bay for the nice StudioMonitor3D
+              ctx.cyl(g, 0.022, 0.032, 0.36, 10, 'darkMetal', [-0.66, 0.18, 0.04]);
+              ctx.cyl(g, 0.022, 0.032, 0.36, 10, 'darkMetal', [0.64, 0.18, 0.04]);
+              ctx.box(g, 0.50, 0.36, 0.04, 'darkMetal', [-0.66, 0.345, 0.11], [0, 0.42, 0]);
+              ctx.box(g, 0.45, 0.31, 0.015, 'screenCyan', [-0.64, 0.345, 0.13], [0, 0.42, 0]);
+              ctx.box(g, 0.34, 0.52, 0.04, 'darkMetal', [0.64, 0.385, 0.11], [0, -0.38, 0]);
+              ctx.box(g, 0.29, 0.46, 0.015, 'accentAmber', [0.62, 0.385, 0.13], [0, -0.38, 0]);
             }
           });
-        }
-      });
 
-      AC.register({
-        id: 'gas_cylinder',
-        name: 'Pressurized Gas Cylinder',
-        category: 'props',
-        attachment: 'floor',
-        seatable: true,
-        build(ctx, g, opts = {}) {
-          const mk = opts.colorKey || 'crateTeal';
-          ctx.cyl(g, 0.13, 0.13, 1.25, 14, mk, [0, 0.625, 0]);
-          ctx.cyl(g, 0.04, 0.13, 0.14, 14, mk, [0, 1.32, 0]);
-          ctx.cyl(g, 0.03, 0.03, 0.10, 8, 'copper', [0, 1.44, 0]);
-          ctx.box(g, 0.04, 0.04, 0.06, 'brass', [0, 1.43, 0.04]);
-        }
-      });
-
-      AC.register({
-        id: 'server_rack',
-        name: 'Cyber Server Rack',
-        category: 'electronics',
-        attachment: 'floor',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'top', label: 'Server Rack Top', topY: 2.22, minX: -0.46, maxX: 0.46, minZ: -0.32, maxZ: 0.32 }],
-        build(ctx, g) {
-          ctx.box(g, 0.92, 2.22, 0.64, 'darkMetal', [0, 1.11, 0]);
-          for (let u = 0; u < 6; u++) {
-            ctx.box(g, 0.78, 0.24, 0.04, 'steel', [0, 0.34 + u * 0.31, 0.35]);
-            ctx.box(g, 0.54, 0.03, 0.02, u % 2 === 0 ? 'screenCyan' : 'accentMagenta', [0, 0.38 + u * 0.31, 0.385]);
-          }
-        }
-      });
-
-      AC.register({
-        id: 'printer_3d',
-        name: 'Enclosed 3D Printer',
-        category: 'electronics',
-        attachment: 'tabletop',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'top', label: 'Printer Enclosure Top', topY: 0.58, minX: -0.27, maxX: 0.27, minZ: -0.27, maxZ: 0.27 }],
-        build(ctx, g) {
-          ctx.box(g, 0.54, 0.58, 0.54, 'darkMetal', [0, 0.29, 0]);
-          ctx.box(g, 0.42, 0.42, 0.04, 'glass', [0, 0.29, 0.28], [0, 0, 0], { isGlass: true, noEdge: true });
-          ctx.box(g, 0.34, 0.04, 0.34, 'screenCyan', [0, 0.08, 0]);
-          ctx.cyl(g, 0.07, 0.07, 1.45, 10, 'steel', [0, 1.27, -0.10]);
-          ctx.cyl(g, 0.07, 0.07, 0.40, 10, 'steel', [0, 1.98, 0.02], [Math.PI * 0.5, 0, 0]);
-        }
-      });
-
-      AC.register({
-        id: 'east_bench',
-        name: 'Side Fabrication Bench',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: true,
-        nestedAssets: ['printer_3d', 'storage_crate'],
-        supportSurfaces: [{ idSuffix: 'top', label: 'Fabrication Bench Top', topY: 0.88, minX: -0.98, maxX: 0.98, minZ: -0.34, maxZ: 0.34, priority: 5 }],
-        build(ctx, g, opts = {}) {
-          ctx.box(g, 1.96, 0.06, 0.68, 'woodPlank', [0, 0.85, 0]);
-          [[-0.92, -0.28], [0.92, -0.28], [-0.92, 0.28], [0.92, 0.28]].forEach(([dx, dz]) => {
-            ctx.box(g, 0.06, 0.82, 0.06, 'darkMetal', [dx, 0.41, dz]);
+          AC.register({
+            id: 'desk_mat_keyboard', name: 'Desk Mat, Keyboard & Mouse', category: 'electronics', attachment: 'tabletop', seatable: true,
+            build(ctx, g) {
+              ctx.box(g, 0.72, 0.012, 0.42, 'crateTeal', [0, 0.006, 0]);
+              ctx.box(g, 0.42, 0.022, 0.14, 'darkMetal', [-0.08, 0.021, 0.08]);
+              ctx.box(g, 0.06, 0.020, 0.10, 'darkMetal', [0.23, 0.020, 0.08]);
+            }
           });
-          ctx.box(g, 1.88, 0.04, 0.62, 'darkMetal', [0, 0.24, 0]);
-          ctx.box(g, 0.64, 0.34, 0.52, 'crateAmber', [-0.42, 0.43, 0]);
-          if (opts.includeChildren !== false) {
-            ctx.mountChild(g, 'printer_3d', [0.58, 0.88, 0], 0, opts);
-          }
-        }
-      });
 
-      AC.register({
-        id: 'tool_pegboard',
-        name: 'Wall Tool Pegboard & Shelf',
-        category: 'wall-decor',
-        attachment: 'wall',
-        seatable: false,
-        supportSurfaces: [{ idSuffix: 'shelf', label: 'Toolboard Shelf', topY: 0.64, minX: -0.68, maxX: 0.68, minZ: 0.0, maxZ: 0.28 }],
-        build(ctx, g) {
-          ctx.box(g, 1.32, 0.96, 0.04, 'darkMetal', [0, 0, 0.02]);
-          for (let t = 0; t < 5; t++) {
-            ctx.box(g, 0.05, 0.28 + (t % 2) * 0.12, 0.03, 'steel', [-0.36 + t * 0.18, 0.04, 0.06]);
-          }
-          ctx.box(g, 1.36, 0.04, 0.28, 'woodPlank', [0, 0.62, 0.14]);
-          ctx.box(g, 0.26, 0.20, 0.22, 'crateTeal', [-0.33, 0.74, 0.14]);
-          ctx.box(g, 0.26, 0.20, 0.22, 'crateAmber', [0.25, 0.74, 0.14]);
-        }
-      });
-
-      AC.register({
-        id: 'wall_monitor',
-        name: 'Wall Telemetry Display',
-        category: 'electronics',
-        attachment: 'wall',
-        seatable: false,
-        build(ctx, g) {
-          ctx.box(g, 1.16, 0.78, 0.08, 'darkMetal', [0, 0, 0.04]);
-          ctx.box(g, 1.02, 0.64, 0.03, 'screenCyan', [0, 0, 0.085]);
-        }
-      });
-
-      AC.register({
-        id: 'gears_plinth',
-        name: 'Circular Gears Plinth Table',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'top', label: 'Circular Plinth Top', topY: 0.86, cx: 0, cz: 0, radius: 0.48, priority: 6 }],
-        build(ctx, g) {
-          const deckY = 0.86;
-          const r = 0.48;
-          ctx.cyl(g, r + 0.025, r + 0.015, 0.055, 36, 'woodBeam', [0, deckY - 0.0275, 0]);
-          ctx.cyl(g, r - 0.01, r - 0.01, 0.018, 36, 'woodPlank', [0, deckY - 0.004, 0]);
-          ctx.cyl(g, r - 0.065, r - 0.065, 0.010, 36, 'stoneDark', [0, deckY + 0.001, 0]);
-          ctx.torus(g, r + 0.022, 0.008, 'brass', [0, deckY - 0.028, 0], [Math.PI * 0.5, 0, 0], { noEdge: true });
-          ctx.cyl(g, 0.055, 0.075, deckY - 0.07, 16, 'darkMetal', [0, (deckY - 0.07) * 0.5 + 0.02, 0]);
-          ctx.cyl(g, 0.22, 0.25, 0.04, 24, 'darkMetal', [0, 0.02, 0]);
-          ctx.cyl(g, 0.095, 0.11, 0.035, 16, 'brass', [0, 0.055, 0]);
-        }
-      });
-
-      AC.register({
-        id: 'center_stage_marker',
-        name: 'Center Stage Floor Pad',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: false,
-        supportSurfaces: [{ idSuffix: 'pad', label: 'Stage Pad', topY: 0.016, cx: 0, cz: 0, radius: 0.44 }],
-        build(ctx, g) {
-          ctx.cyl(g, 0.44, 0.46, 0.012, 28, 'darkMetal', [0, 0.006, 0], [0, 0, 0], { castShadow: false });
-          ctx.cyl(g, 0.39, 0.39, 0.015, 28, 'concrete', [0, 0.008, 0], [0, 0, 0], { castShadow: false });
-          ctx.torus(g, 0.41, 0.006, 'screenCyan', [0, 0.014, 0], [Math.PI * 0.5, 0, 0], { noEdge: true, castShadow: false });
-        }
-      });
-
-      AC.register({
-        id: 'floor_rug',
-        name: 'Woven Studio Rug',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: false,
-        supportSurfaces: [{ idSuffix: 'rug', label: 'Studio Rug', topY: 0.008, minX: -1.075, maxX: 1.075, minZ: -0.69, maxZ: 0.69, priority: 0 }],
-        build(ctx, g) {
-          ctx.box(g, 2.15, 0.008, 1.38, 'rug', [0, 0.004, 0], [0, 0, 0], { castShadow: false });
-        }
-      });
-
-      AC.register({
-        id: 'oscilloscope_cart',
-        name: 'Rolling Oscilloscope Cart',
-        category: 'electronics',
-        attachment: 'floor',
-        seatable: true,
-        supportSurfaces: [{ idSuffix: 'top', label: 'Oscilloscope Top', topY: 1.11, minX: -0.19, maxX: 0.19, minZ: -0.22, maxZ: 0.22 }],
-        build(ctx, g) {
-          [[-0.18, -0.22], [0.18, -0.22], [-0.18, 0.22], [0.18, 0.22]].forEach(([wx, wz]) => {
-            ctx.cyl(g, 0.03, 0.03, 0.035, 10, 'rubberDark', [wx, 0.03, wz], [0, 0, Math.PI * 0.5]);
+          AC.register({
+            id: 'main_workbench', name: 'L-Shaped Main Workbench', category: 'furniture', attachment: 'floor', seatable: true,
+            nestedAssets: ['triple_monitors', 'desk_mat_keyboard'],
+            supportSurfaces: [
+              { idSuffix: 'main_top', label: 'Main Workbench Top', topY: 0.895, minX: -1.45, maxX: 1.45, minZ: -0.43, maxZ: 0.43, priority: 5 },
+              { idSuffix: 'right_wing', label: 'Workbench Right Wing', topY: 0.895, minX: 0.74, maxX: 1.46, minZ: 0.41, maxZ: 1.43, priority: 5 }
+            ],
+            cameraHint: { dir: [0.55, 0.48, 0.82], orbitRad: 0 },
+            build(ctx, g, opts = {}) {
+              ctx.box(g, 2.90, 0.07, 0.86, 'woodPlank', [0, 0.86, 0]);
+              ctx.box(g, 0.72, 0.07, 1.02, 'woodPlank', [1.10, 0.86, 0.92]);
+              [[-1.38, -0.35], [-1.38, 0.35], [1.38, -0.35], [1.38, 0.35], [1.38, 1.35], [0.82, 1.35]].forEach(([lx, lz]) => {
+                ctx.box(g, 0.07, 0.83, 0.07, 'darkMetal', [lx, 0.415, lz]);
+              });
+              ctx.box(g, 2.75, 0.05, 0.05, 'darkMetal', [0, 0.22, -0.35]);
+              ctx.box(g, 0.54, 0.72, 0.70, 'darkMetal', [-0.98, 0.36, 0.02]);
+              [0.14, 0.36, 0.58].forEach((dy) => ctx.box(g, 0.48, 0.16, 0.03, 'steel', [-0.98, dy, 0.38]));
+              if (opts.includeChildren !== false) {
+                ctx.mountChild(g, 'triple_monitors', [0, 0.895, -0.26], 0, opts);
+                ctx.mountChild(g, 'desk_mat_keyboard', [0, 0.895, 0.21], 0, opts);
+              }
+            }
           });
-          ctx.box(g, 0.46, 0.72, 0.56, 'darkMetal', [0, 0.42, 0]);
-          ctx.box(g, 0.38, 0.32, 0.44, 'steel', [0, 0.95, 0]);
-          ctx.box(g, 0.26, 0.20, 0.02, 'screenScope', [0, 0.97, 0.215]);
-        }
-      });
 
-      AC.register({
-        id: 'spiral_staircase',
-        name: 'Spiral Mezzanine Staircase',
-        category: 'furniture',
-        attachment: 'floor',
-        seatable: false,
-        build(ctx, g, opts = {}) {
-          const THREE = ctx.THREE;
-          const yTop = opts.height || 2.62;
-          const radius = opts.radius || 0.84;
-          const steps = opts.steps || 13;
-
-          ctx.cyl(g, 0.18, 0.22, 0.16, 12, 'stoneDark', [0, 0.08, 0]);
-          ctx.cyl(g, 0.085, 0.095, yTop + 0.86, 16, 'darkMetal', [0, (yTop + 0.86) * 0.5, 0]);
-          ctx.cyl(g, 0.125, 0.125, 0.06, 16, 'brass', [0, yTop + 0.86, 0]);
-
-          const buildWedge = (rIn, rOut, halfAngle, thickness) => {
-            const shape = new THREE.Shape();
-            shape.absarc(0, 0, rOut, -halfAngle, halfAngle, false);
-            shape.lineTo(rIn * Math.cos(halfAngle), rIn * Math.sin(halfAngle));
-            shape.absarc(0, 0, rIn, halfAngle, -halfAngle, true);
-            shape.closePath();
-            const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 6 });
-            geo.rotateX(-Math.PI * 0.5);
-            return geo;
-          };
-
-          const wedgeGeo = buildWedge(0.11, radius, 0.22, 0.052);
-          const topWedgeGeo = buildWedge(0.11, radius, 0.30, 0.060);
-          const startAng = -Math.PI * 0.82;
-          const sweep = Math.PI * 1.40;
-          const stepH = yTop / steps;
-          const postPts = [];
-
-          for (let i = 0; i < steps; i++) {
-            const t = i / (steps - 1);
-            const ang = startAng + t * sweep;
-            const y = (i + 1) * stepH;
-            const dirX = Math.cos(ang);
-            const dirZ = Math.sin(ang);
-            ctx.cyl(g, 0.115, 0.115, 0.06, 12, 'darkMetal', [0, y - 0.04, 0]);
-            ctx.box(g, radius * 0.78, 0.028, 0.07, 'darkMetal', [dirX * radius * 0.5, y - 0.02, dirZ * radius * 0.5], [0, -ang, 0]);
-            ctx.addPart(g, i === steps - 1 ? topWedgeGeo : wedgeGeo, 'woodPlank', [0, y - 0.026, 0], [0, -ang, 0]);
-            const outerX = dirX * radius * 0.94;
-            const outerZ = dirZ * radius * 0.94;
-            ctx.cyl(g, 0.015, 0.015, 0.84, 8, 'steel', [outerX, y + 0.42, outerZ]);
-            postPts.push(new THREE.Vector3(outerX, y + 0.84, outerZ));
-          }
-          ctx.sphere(g, 0.036, 'brass', [postPts[postPts.length - 1].x, postPts[postPts.length - 1].y, postPts[postPts.length - 1].z], { noEdge: true });
-          const railGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(postPts), 44, 0.022, 8, false);
-          ctx.addPart(g, railGeo, 'brass', [0, 0, 0], [0, 0, 0], { edgeThreshold: 36 });
-        }
-      });
+          AC.register({
+            id: 'primitive_desk_chair', name: 'Task Chair (Procedural)', category: 'furniture', attachment: 'floor', seatable: true,
+            supportSurfaces: [{ idSuffix: 'seat', label: 'Chair Seat', topY: 0.525, cx: 0, cz: 0, radius: 0.21 }],
+            build(ctx, g) {
+              ctx.cyl(g, 0.05, 0.05, 0.42, 10, 'steel', [0, 0.25, 0]);
+              for (let a = 0; a < 5; a++) {
+                const ang = (a * Math.PI * 2) / 5;
+                ctx.box(g, 0.28, 0.035, 0.04, 'darkMetal', [Math.cos(ang) * 0.14, 0.0175, Math.sin(ang) * 0.14], [0, -ang, 0]);
+              }
+              ctx.cyl(g, 0.21, 0.21, 0.07, 16, 'darkMetal', [0, 0.49, 0]);
+              ctx.box(g, 0.05, 0.40, 0.04, 'steel', [0, 0.69, -0.19]);
+              ctx.box(g, 0.38, 0.34, 0.06, 'crateTeal', [0, 0.81, -0.22]);
+            }
+          });
     }
 }
 

@@ -516,30 +516,32 @@ class WorkshopAssets {
     }
 
   _updateInspectorMeta(meta) {
-      if (!this._metaEl) return;
-      const THREE = this.app?.THREE;
-      if (!meta || meta.isLegacyGroup) {
-        this._metaEl.textContent = 'Legacy multi-prop group preview.';
-        return;
-      }
-      let dimStr = '';
-      if (THREE && this._activeAssetGroup) {
-        const box = new THREE.Box3().setFromObject(this._activeAssetGroup);
-        if (!box.isEmpty()) {
-          const sz = box.getSize(new THREE.Vector3());
-          dimStr = `Size: ${sz.x.toFixed(2)}×${sz.y.toFixed(2)}×${sz.z.toFixed(2)}m | minY=${box.min.y.toFixed(3)} minZ=${box.min.z.toFixed(3)}`;
+        if (!this._metaEl) return;
+        const THREE = this.app?.THREE;
+        if (!meta || meta.isLegacyGroup) {
+          this._metaEl.textContent = 'Legacy multi-prop group preview.';
+          return;
         }
+        const fmtIn = (m) => (typeof globalThis.ScenePropKit?.formatInches === 'function' ? globalThis.ScenePropKit.formatInches(m) : `${m.toFixed(2)}m`);
+        let dimStr = '';
+        if (THREE && this._activeAssetGroup) {
+          const box = new THREE.Box3().setFromObject(this._activeAssetGroup);
+          if (!box.isEmpty()) {
+            const sz = box.getSize(new THREE.Vector3());
+            dimStr = `Size: ${fmtIn(sz.x)} × ${fmtIn(sz.y)} × ${fmtIn(sz.z)} (${sz.x.toFixed(2)}×${sz.y.toFixed(2)}×${sz.z.toFixed(2)}m)`;
+          }
+        }
+        const surfs = Array.isArray(meta.supportSurfaces) ? meta.supportSurfaces : [];
+        const surfNames = surfs.slice(0, 3).map((s) => s.label || s.idSuffix).join(', ') + (surfs.length > 3 ? ` +${surfs.length - 3} more` : '');
+        const surfLine = surfs.length > 0 ? `<span style="color:#34d399;">Yes (${surfs.length}: ${surfNames})</span>` : '<span style="color:#94a3b8;">None</span>';
+        const srcLabel = this._activeAssetGroup?.userData?.loadedSourceUrl || meta.sourceUrl || 'Procedural';
+        this._metaEl.innerHTML = [
+          `<div><b>Category:</b> ${meta.category} | <b>Attach:</b> ${meta.attachment}</div>`,
+          `<div><b>Gravity:</b> ${meta.seatable ? 'Yes' : 'No'} | <b>Horiz Surfaces:</b> ${surfLine}</div>`,
+          `<div style="color:#a5f3fc;word-break:break-all;"><b>Source:</b> ${meta.sourceType}: ${srcLabel}</div>`,
+          dimStr ? `<div style="color:#7dd3fc;">${dimStr}</div>` : ''
+        ].join('');
       }
-      const surfCount = meta.supportSurfaces?.length || 0;
-      const nestedCount = meta.nestedAssets?.length || 0;
-      const srcLabel = this._activeAssetGroup?.userData?.loadedSourceUrl || meta.sourceUrl || 'Procedural';
-      this._metaEl.innerHTML = [
-        `<div><b>Category:</b> ${meta.category} | <b>Attach:</b> ${meta.attachment}</div>`,
-        `<div><b>Gravity:</b> ${meta.seatable ? 'Yes' : 'No'} | <b>Surfaces:</b> ${surfCount} | <b>Nested:</b> ${nestedCount}</div>`,
-        `<div style="color:#a5f3fc;word-break:break-all;"><b>Source:</b> ${meta.sourceType}: ${srcLabel}</div>`,
-        dimStr ? `<div style="color:#7dd3fc;">${dimStr}</div>` : ''
-      ].join('');
-    }
 }
 
 globalThis.WorkshopAssets = WorkshopAssets;

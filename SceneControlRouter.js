@@ -655,6 +655,152 @@ class SceneControlRouter {
       }
     };
   }
+
+  static createChristmasTreeAdapter({ getTree, onFeedback }) {
+      return {
+        id: 'tree',
+        getSpec() {
+          const standOrTree = getTree?.();
+          const active = standOrTree?.getActiveExhibit?.() || standOrTree;
+          const exType = standOrTree?.exhibitType || 'tree';
+          const exLabel = exType === 'dna' ? 'DNA Helix' : (exType === 'pumpkin' ? 'Jack-o\'-Lantern' : 'Holo Christmas Tree');
+          return {
+            label: `Hologram Stand (${exLabel})`,
+            items: [
+              { id: 'faderA', label: exType === 'dna' ? 'Fader A → Twist' : 'Fader A → Holo / Glow', color: '#34d399' },
+              { id: 'faderB', label: exType === 'dna' ? 'Fader B → Stand Scale' : 'Fader B → Flicker / Cue', color: '#fbbf24' },
+              { id: 'jog', label: 'Jog → Spin Stand', color: '#00f2fe' },
+              { id: 'fx1', label: 'FX1 → Switch Exhibit (🎄/🧬/🎃)', color: '#c084fc' },
+              { id: 'play', label: 'Play → Power On / Off', color: '#84cc16' }
+            ],
+            bindings: {
+              faderA: {
+                get: () => active?.params?.holoMix ?? 0.65,
+                set: (v) => {
+                  if (exType === 'dna') active?.handlePluginSignal?.('twist', v);
+                  else if (exType === 'pumpkin') active?.handlePluginSignal?.('glow', v);
+                  else active?.setParams?.({ holoMix: v });
+                }
+              },
+              faderB: {
+                get: () => active?.params?.analogFlicker ?? 0.36,
+                set: (v) => {
+                  if (exType === 'dna') standOrTree?.setParams?.({ exhibitScale: 0.55 + v * 0.9 });
+                  else if (exType === 'pumpkin') active?.handlePluginSignal?.('hue', v);
+                  else active?.setParams?.({ analogFlicker: v });
+                }
+              },
+              jog: {
+                delta: (d, spd) => {
+                  const obj = standOrTree?.getObject3D?.();
+                  if (obj) obj.rotation.y -= d * 1.4 * spd;
+                }
+              },
+              fx1: {
+                press: (on) => {
+                  if (!on || !standOrTree?.cycleExhibit) return;
+                  standOrTree.cycleExhibit();
+                  onFeedback?.('🔮 Switched Hologram Exhibit');
+                }
+              },
+              play: {
+                press: (on) => {
+                  if (!on || !standOrTree) return;
+                  const next = !standOrTree.enabled;
+                  standOrTree.setEnabled?.(next);
+                  onFeedback?.(next ? '🔮 Hologram Stand ON' : '🔮 Hologram Stand OFF');
+                }
+              }
+            }
+          };
+        }
+      };
+    }
+  static createFireplaceAdapter({ getFireplace, getWorkshopScene, onFeedback }) {
+      return {
+        id: 'fireplace',
+        getSpec() {
+          const fp = getFireplace?.();
+          const ws = getWorkshopScene?.();
+          const fc = ws?.getFireplaceCutout?.();
+          return {
+            label: 'Cyberpunk Holo Fireplace',
+            items: [
+              { id: 'enc1', label: 'Enc 1 → Slide Along Wall', color: '#fb923c' },
+              { id: 'faderA', label: 'Fader A → Flame Width', color: '#f59e0b' },
+              { id: 'faderB', label: 'Fader B → Opening Height', color: '#38bdf8' },
+              { id: 'play', label: 'Play → Toggle Fire', color: '#ef4444' },
+              { id: 'fx1', label: 'FX1 → Switch Wall', color: '#a855f7' }
+            ],
+            bindings: {
+              enc1: {
+                delta: (d, spd) => {
+                  if (!ws || !fc) return;
+                  const cur = fc.wall === 'front' ? fc.xCenter : fc.zCenter;
+                  ws.moveFireplaceCutout(cur - d * 0.45 * spd);
+                }
+              },
+              faderA: {
+                get: () => fc ? (fc.width - 0.55) / (2.20 - 0.55) : 0.31,
+                set: (v) => ws?.resizeFireplaceCutout?.(0.55 + v * 1.65, fc?.height || 0.98)
+              },
+              faderB: {
+                get: () => fc ? (fc.height - 0.65) / (1.85 - 0.65) : 0.28,
+                set: (v) => ws?.resizeFireplaceCutout?.(fc?.width || 1.06, 0.65 + v * 1.20)
+              },
+              play: {
+                press: (on) => {
+                  if (!on || !fp) return;
+                  const next = !fp.enabled;
+                  fp.setEnabled?.(next);
+                  onFeedback?.(next ? '🔥 Holo Fire ON' : '🔥 Holo Fire OFF');
+                }
+              },
+              fx1: {
+                press: (on) => {
+                  if (!on || !ws || !fc) return;
+                  const walls = ['front', 'right', 'left'];
+                  const nextWall = walls[(walls.indexOf(fc.wall || 'front') + 1) % walls.length];
+                  ws.setFireplaceWall(nextWall);
+                  onFeedback?.(`🔥 Fireplace moved to ${nextWall.toUpperCase()} wall`);
+                }
+              }
+            }
+          };
+        }
+      };
+    }
+
+  static createEspressoAdapter({ getEspresso, onFeedback }) {
+      return {
+        id: 'espresso',
+        getSpec() {
+          const em = getEspresso?.();
+          return {
+            label: 'Steampunk Coffee Maker',
+            items: [
+              { id: 'jog', label: 'Jog → Spin Machine', color: '#facc15' },
+              { id: 'play', label: 'Play → Brew / Steam', color: '#fb923c' }
+            ],
+            bindings: {
+              jog: {
+                delta: (d, spd) => {
+                  const obj = em?.getObject3D?.();
+                  if (obj) obj.rotation.y -= d * 1.4 * spd;
+                }
+              },
+              play: {
+                press: (on) => {
+                  if (!on || !em) return;
+                  em.triggerBrew?.() || em.toggleBrew?.() || em.setBrewing?.(!em.brewing);
+                  onFeedback?.('☕ Espresso machine triggered');
+                }
+              }
+            }
+          };
+        }
+      };
+    }
 }
 
 globalThis.SceneControlRouter = SceneControlRouter;

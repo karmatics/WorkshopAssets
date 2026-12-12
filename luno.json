@@ -70,5 +70,73 @@
   ],
   "processedCountSinceCheckpoint": 0,
   "lastCheckpointTime": "2026-12-03T23:55:00.000Z",
-  "pendingCheckpointDescription": "Step 4: Added ExternalAssetAdapters, async asset building, and Oriented Bounding-Box-Only display mode"
+  "pendingCheckpointDescription": "Step 4: Added ExternalAssetAdapters, async asset building, and Oriented Bounding-Box-Only display mode",
+  "visibilitySets": {
+    "assets-integration-light": {
+      "description": "Catalog & ExternalAssetAdapters integration surface (skeletons for heavy props/MIDI; pull on demand)",
+      "trimMode": "public",
+      "libraryMode": "set",
+      "library": [
+        "Library/ScenePropKit.js:public",
+        "Library/SupportSurface3D.js:skeleton"
+      ],
+      "files": [
+        "WorkshopAssets/luno.json",
+        "WorkshopAssets/AssetCatalog.js",
+        "WorkshopAssets/ExternalAssetAdapters.js",
+        "WorkshopAssets/WorkshopAssets.js:public",
+        "WorkshopAssets/WorkshopMaterials.js:skeleton",
+        "WorkshopAssets/WorkshopMidiBridge.js:skeleton",
+        "WorkshopAssets/SceneControlRouter.js:skeleton"
+      ]
+    },
+    "assets-props-and-luxo": {
+      "description": "Props, plants, Luxo Lamp IK manipulator & StudioMonitor3D adapter",
+      "trimMode": "public",
+      "libraryMode": "set",
+      "library": [
+        "Library/AccuDrawManipulator.js:public",
+        "Library/ScenePropKit.js:public"
+      ],
+      "files": [
+        "WorkshopAssets/luno.json",
+        "WorkshopAssets/AssetCatalog.js:public",
+        "WorkshopAssets/ExternalAssetAdapters.js",
+        "WorkshopAssets/WorkshopPropsAndPlants.js:public",
+        "WorkshopAssets/WorkshopFurniture.js:skeleton",
+        "WorkshopAssets/StudioMonitor3D.js:public"
+      ]
+    },
+    "assets-midi-and-audio": {
+      "description": "MIX-101 MIDI bridge, 2D SVG surface, control profiles & Studio Microphone",
+      "trimMode": "public",
+      "libraryMode": "set",
+      "library": [
+        "Library/PlaneDrag3D.js:public"
+      ],
+      "files": [
+        "WorkshopAssets/luno.json",
+        "WorkshopAssets/MidiControllerProfiles.js",
+        "WorkshopAssets/SceneControlRouter.js:public",
+        "WorkshopAssets/WorkshopMidiBridge.js:public",
+        "WorkshopAssets/MidiSurface2D.js:skeleton",
+        "WorkshopAssets/Microphone3D.js:public"
+      ]
+    },
+    "assets-glb-and-materials": {
+      "description": "GLB inspector, shared palette & Studio Material editor integration",
+      "trimMode": "public",
+      "libraryMode": "set",
+      "library": [
+        "Library/MaterialStudio3D.js:public",
+        "Library/ModelLoader.js:public"
+      ],
+      "files": [
+        "WorkshopAssets/luno.json",
+        "WorkshopAssets/GlbPropInspector.js:public",
+        "WorkshopAssets/WorkshopMaterials.js",
+        "WorkshopAssets/ExternalAssetAdapters.js:public"
+      ]
+    }
+  }
 }

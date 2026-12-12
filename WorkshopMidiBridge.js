@@ -8,17 +8,17 @@ class WorkshopMidiBridge {
   }
 
   getControllableTargets() {
-    const w = this.w;
-    const teacups = Array.isArray(w.workshopScene?.teacups) ? w.workshopScene.teacups : [];
-    return {
-      lights: { label: 'Room Lights & Atmosphere', controls: ['lightLevel', 'studioLights', 'luxoLamp', 'teslaBurst', 'fanSpeed', 'hologramSpeed'] },
-      gears: { label: 'Hypoid Differential Gears', mounted: Boolean(w._gearsExhibit?.isMounted), controls: ['speed', 'reverse', 'motorOn', 'jogAngle', 'offset', 'shaftAngleDeg', 'pinionTeeth', 'ringTeeth'] },
-      machine: { label: 'Pleasure & Pain Machine', mounted: Boolean(w._embeddedMachine), controls: ['jogYaw', 'yaw', 'reward', 'punish', 'fire'] },
-      teacup: { label: 'Teacup / Coffee Cup', count: teacups.length, controls: ['coffeeLevel', 'cremaAmount', 'steamIntensity', 'cupHeight', 'cupRadius', 'cupSquareness', 'jogYaw', 'hue'] },
-      workshop: { label: 'Camera & Wobble', controls: ['fov', 'oscillationRadius', 'oscillationSpeed'] }
-    };
-  }
-
+      const w = this.w;
+      const teacups = Array.isArray(w.workshopScene?.teacups) ? w.workshopScene.teacups : [];
+      return {
+        lights: { label: 'Room Lights & Atmosphere', controls: ['lightLevel', 'studioLights', 'luxoLamp', 'teslaBurst', 'fanSpeed', 'hologramSpeed'] },
+        gears: { label: 'Hypoid Differential Gears', mounted: Boolean(w._gearsExhibit?.isMounted), controls: ['speed', 'reverse', 'motorOn', 'jogAngle', 'offset', 'shaftAngleDeg', 'pinionTeeth', 'ringTeeth'] },
+        machine: { label: 'Pleasure & Pain Machine', mounted: Boolean(w._embeddedMachine), controls: ['jogYaw', 'yaw', 'reward', 'punish', 'fire'] },
+        piano: { label: 'Walnut Piano & GlowTunes', mounted: Boolean(w.workshopScene?.piano), controls: ['jogYaw', 'keyDepth', 'rainbowKeys', 'caseStyle', 'demo', 'playAlong', 'legs'] },
+        teacup: { label: 'Teacup / Coffee Cup', count: teacups.length, controls: ['coffeeLevel', 'cremaAmount', 'steamIntensity', 'cupHeight', 'cupRadius', 'cupSquareness', 'jogYaw', 'hue'] },
+        workshop: { label: 'Camera & Wobble', controls: ['fov', 'oscillationRadius', 'oscillationSpeed'] }
+      };
+    }
   applyControlValue(targetId, controlName, value, opts = {}) {
     const w = this.w;
     const v = Number(value);
@@ -286,120 +286,34 @@ class WorkshopMidiBridge {
   }
 
   _ensureTargetIndicators() {
-    const w = this.w;
-    if (w._targetIndicatorGroup || !w.app?.THREE || !w.workshopScene?.root) return;
-    const THREE = w.app.THREE;
-
-    const root = new THREE.Group();
-    root.name = 'WorkshopTargetIndicators';
-    root.raycast = () => {};
-
-    const makeCircleGroup = (r, tube, withArrows = true) => {
-      const g = new THREE.Group();
-      const mat = new THREE.MeshBasicMaterial({ color: 0xff8c00, transparent: true, opacity: 0.62, toneMapped: false });
-      const torus = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 48), mat);
-      torus.raycast = () => {};
-      g.add(torus);
-      if (withArrows) {
-        for (let i = 0; i < 4; i++) {
-          const a = (i * Math.PI) / 2;
-          const tick = new THREE.Mesh(new THREE.BoxGeometry(tube * 2.1, tube * 4.0, tube * 2.1), mat);
-          tick.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
-          tick.rotation.z = a;
-          tick.raycast = () => {};
-          g.add(tick);
+      const w = this.w;
+      if (w._targetIndicatorGroup) {
+        if (w._targetIndicatorGroup.parent) {
+          w._targetIndicatorGroup.parent.remove(w._targetIndicatorGroup);
         }
+        w._targetIndicatorGroup.traverse((c) => {
+          c.geometry?.dispose?.();
+          c.material?.dispose?.();
+        });
+        w._targetIndicatorGroup = null;
       }
-      g.userData.mat = mat;
-      g.visible = false;
-      return g;
-    };
-
-    w._gearRingIndicator = makeCircleGroup(0.31, 0.006, true);
-    w._gearRingIndicator.rotation.y = Math.PI / 2;
-    w._gearPinionIndicator = makeCircleGroup(0.135, 0.005, true);
-    w._machineYawIndicator = makeCircleGroup(0.55, 0.007, true);
-    w._machineYawIndicator.rotation.x = Math.PI / 2;
-    w._teacupIndicator = makeCircleGroup(0.12, 0.0045, true);
-    w._teacupIndicator.rotation.x = Math.PI / 2;
-    w._dimmerIndicator = makeCircleGroup(0.10, 0.004, false);
-    w._dimmerIndicator.rotation.y = Math.PI / 2;
-    w._droneIndicator = makeCircleGroup(0.21, 0.005, true);
-    w._droneIndicator.rotation.x = Math.PI / 2;
-
-    root.add(w._gearRingIndicator, w._gearPinionIndicator, w._machineYawIndicator, w._teacupIndicator, w._dimmerIndicator, w._droneIndicator);
-    w.workshopScene.root.add(root);
-    w._targetIndicatorGroup = root;
-  }
-
-  _updateTargetIndicators(colorMap = null) {
-    const w = this.w;
-    this._ensureTargetIndicators();
-    if (!w._targetIndicatorGroup) return;
-
-    const cMap = colorMap || this._getTargetControlProfiles().colorMap;
-    const jogColor = cMap.jog || '#ff8c00';
-
-    [w._gearRingIndicator, w._gearPinionIndicator, w._machineYawIndicator, w._teacupIndicator, w._dimmerIndicator, w._droneIndicator]
-      .forEach((g) => { if (g) g.visible = false; });
-
-    if (!w._djController) { this._syncDj2DSurface(); return; }
-    const target = w._djTargetId || 'gears';
-    const THREE = w.app.THREE;
-
-    if (target === 'gears' && w._gearsExhibit?.isMounted && w._gearsExhibit.gearsInstance) {
-      const gearsInst = w._gearsExhibit.gearsInstance;
-      const part = w._gearsJogPart || 'ring';
-      if (part === 'ring' && gearsInst.ringGearGroup) {
-        const wp = new THREE.Vector3(); const quat = new THREE.Quaternion();
-        gearsInst.ringGearGroup.getWorldPosition(wp); gearsInst.ringGearGroup.getWorldQuaternion(quat);
-        w._gearRingIndicator.position.copy(wp).add(new THREE.Vector3(-0.08, 0, 0).applyQuaternion(quat));
-        w._gearRingIndicator.quaternion.copy(quat); w._gearRingIndicator.rotateY(Math.PI / 2);
-        w._gearRingIndicator.userData.mat.color.set(jogColor);
-        w._gearRingIndicator.visible = true;
-      } else if (gearsInst.pinionGroup) {
-        const wp = new THREE.Vector3(); const quat = new THREE.Quaternion();
-        gearsInst.pinionGroup.getWorldPosition(wp); gearsInst.pinionGroup.getWorldQuaternion(quat);
-        w._gearPinionIndicator.position.copy(wp).add(new THREE.Vector3(0, 0, 0.24).applyQuaternion(quat));
-        w._gearPinionIndicator.quaternion.copy(quat);
-        w._gearPinionIndicator.userData.mat.color.set(cMap.pflB || jogColor);
-        w._gearPinionIndicator.visible = true;
-      }
-    } else if (target === 'machine' && w._embeddedMachine?.machineRoot) {
-      const mp = w._embeddedMachine.machineRoot.position;
-      w._machineYawIndicator.position.set(mp.x, 0.56, mp.z);
-      w._machineYawIndicator.rotation.z = -(w._embeddedMachine.machineRoot.rotation.y || 0);
-      w._machineYawIndicator.userData.mat.color.set(jogColor);
-      w._machineYawIndicator.visible = true;
-    } else if (target === 'teacup' && Array.isArray(w.workshopScene?.teacups) && w.workshopScene.teacups.length > 0) {
-      const idx = (w._djCupIdx || 0) % w.workshopScene.teacups.length;
-      const cupObj = w.workshopScene.teacups[idx]?.getObject3D?.();
-      if (cupObj) {
-        const wp = new THREE.Vector3();
-        cupObj.getWorldPosition(wp);
-        w._teacupIndicator.position.set(wp.x, wp.y + 0.015, wp.z);
-        w._teacupIndicator.rotation.z = -(cupObj.rotation.y || 0);
-        w._teacupIndicator.userData.mat.color.set(jogColor);
-        w._teacupIndicator.visible = true;
-      }
-    } else if (target === 'lights' && w.workshopScene?._dimmerKnobMesh) {
-      const wp = new THREE.Vector3();
-      w.workshopScene._dimmerKnobMesh.getWorldPosition(wp);
-      w._dimmerIndicator.position.set(wp.x - 0.03, wp.y, wp.z);
-      w._dimmerIndicator.userData.mat.color.set(cMap.faderA || jogColor);
-      w._dimmerIndicator.visible = true;
-    } else if (target === 'drone' && w._workshopDrone) {
-      w._droneIndicator.position.copy(w._workshopDrone.group.position);
-      w._droneIndicator.position.y -= 0.04;
-      w._droneIndicator.rotation.z = -(w._workshopDrone.group.rotation.y || 0);
-      w._droneIndicator.userData.mat.color.set(jogColor);
-      w._droneIndicator.visible = true;
+      w._gearRingIndicator = null;
+      w._gearPinionIndicator = null;
+      w._machineYawIndicator = null;
+      w._teacupIndicator = null;
+      w._dimmerIndicator = null;
+      w._droneIndicator = null;
     }
 
-    if (target === 'object' || target === 'prop') w._updateObjectAxisGizmo();
-    this._syncDj2DSurface();
-  }
-
+  _updateTargetIndicators(colorMap = null) {
+      const w = this.w;
+      if (w._targetIndicatorGroup) {
+        this._ensureTargetIndicators();
+      }
+      const target = w._djTargetId || 'gears';
+      if (target === 'object' || target === 'prop') w._updateObjectAxisGizmo();
+      this._syncDj2DSurface();
+    }
   async spawnDjController(socketKey = null, targetId = null, opts = {}) {
     const w = this.w;
     if (!w.workshopScene || !w.app?.THREE) return null;
@@ -1851,60 +1765,133 @@ class WorkshopMidiBridge {
   }
 
   async _ensureControlRouter() {
-    const w = this.w;
-    if (w._controlRouter) return w._controlRouter;
-    if (typeof globalThis.SceneControlRouter === 'undefined') {
-      const url = w._resolveCrossAppUrl('WorkshopAssets/SceneControlRouter.js');
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error('Failed to load ' + url));
-        document.head.appendChild(s);
-      }).catch(() => {});
-    }
-    if (!w.destroyed && typeof globalThis.SceneControlRouter !== 'undefined' && !w._controlRouter) {
-      const router = new globalThis.SceneControlRouter();
-      router.registerAdapter(globalThis.SceneControlRouter.createLuxoLampAdapter({
-        getWorkshopScene: () => w.workshopScene,
-        onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
-      }));
-      router.registerAdapter(globalThis.SceneControlRouter.createChairAdapter({
-        getGlbInspector: () => w._glbInspector,
-        onEdited: (obj) => w._recordRoomEdit(obj),
-        onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
-      }));
-      if (typeof globalThis.SceneControlRouter.createHumanLimbAdapter === 'function') {
-        router.registerAdapter(globalThis.SceneControlRouter.createHumanLimbAdapter({
-          getHuman: () => w._activeHuman,
-          onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
-        }));
+        const w = this.w;
+        if (w._controlRouter) return w._controlRouter;
+        if (typeof globalThis.SceneControlRouter === 'undefined') {
+          const url = w._resolveCrossAppUrl('WorkshopAssets/SceneControlRouter.js');
+          await new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = url; s.onload = resolve;
+            s.onerror = () => reject(new Error('Failed to load ' + url));
+            document.head.appendChild(s);
+          }).catch(() => {});
+        }
+        if (!w.destroyed && typeof globalThis.SceneControlRouter !== 'undefined' && !w._controlRouter) {
+          const SCR = globalThis.SceneControlRouter;
+          const router = new SCR();
+          router.registerAdapter(SCR.createLuxoLampAdapter({
+            getWorkshopScene: () => w.workshopScene,
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          router.registerAdapter(SCR.createChairAdapter({
+            getGlbInspector: () => w._glbInspector,
+            onEdited: (obj) => w._recordRoomEdit(obj),
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          SCR.createHumanLimbAdapter && router.registerAdapter(SCR.createHumanLimbAdapter({
+            getHuman: () => w._activeHuman,
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          SCR.createChristmasTreeAdapter && router.registerAdapter(SCR.createChristmasTreeAdapter({
+            getTree: () => w.workshopScene?.holoTree,
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          SCR.createFireplaceAdapter && router.registerAdapter(SCR.createFireplaceAdapter({
+            getFireplace: () => w.workshopScene?.holoFireplace,
+            getWorkshopScene: () => w.workshopScene,
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          SCR.createEspressoAdapter && router.registerAdapter(SCR.createEspressoAdapter({
+            getEspresso: () => w.workshopScene?.espressoMachine,
+            onFeedback: (msg) => { if (w._feedbackEl) w._feedbackEl.textContent = msg; }
+          }));
+          router.registerAdapter({
+            id: 'piano',
+            getSpec() {
+              const p = w.workshopScene?.piano;
+              const grp = w.workshopScene?._pianoGroup || p?.root;
+              const depth = p?.dimensions?.whiteKeyHeight ?? 0.72;
+              return {
+                label: 'Walnut Piano & GlowTunes',
+                items: [
+                  { id: 'jog', label: 'Jog → Spin Piano', color: '#38bdf8' },
+                  { id: 'faderA', label: `Fader A → Key Depth (${depth.toFixed(2)})`, color: '#fbbf24' },
+                  { id: 'faderB', label: 'Fader B → Rainbow Keys', color: '#f472b6' },
+                  { id: 'play', label: 'Play → Demo Progression', color: '#84cc16' },
+                  { id: 'fx1', label: 'FX1 → GlowTunes YouTube', color: '#00f2fe' },
+                  { id: 'fx2', label: 'FX2 → Cycle Case Style', color: '#a78bfa' },
+                  { id: 'cue', label: 'Cue → Toggle Stand Legs', color: '#ef4444' }
+                ],
+                bindings: {
+                  jog: {
+                    delta: (d, spd) => {
+                      if (grp) { grp.rotation.y -= d * 1.4 * spd; grp.updateMatrixWorld(true); }
+                    }
+                  },
+                  faderA: {
+                    get: () => Math.max(0, Math.min(1, (depth - 0.14) / (1.05 - 0.14))),
+                    set: (v) => { p?.setKeyDepth?.(0.14 + v * (1.05 - 0.14)); }
+                  },
+                  faderB: {
+                    get: () => p?.rainbowKeys ? 1 : 0,
+                    set: (v) => { if (p && Boolean(v > 0.5) !== Boolean(p.rainbowKeys)) p.setRainbowKeys?.(v > 0.5); }
+                  },
+                  play: {
+                    press: (on) => {
+                      if (!on || !p) return;
+                      p.playDemo?.();
+                      if (w._feedbackEl) w._feedbackEl.textContent = '🎹 Playing Wurlitzer demo chords';
+                    }
+                  },
+                  fx1: {
+                    press: (on) => {
+                      if (!on || !p) return;
+                      p.openGlowTunesDialog?.(w.env || null);
+                      if (w._feedbackEl) w._feedbackEl.textContent = '📺 Opened GlowTunes Play-Along';
+                    }
+                  },
+                  fx2: {
+                    press: (on) => {
+                      if (!on || !p) return;
+                      const st = p.cycleCaseStyle?.();
+                      if (w._feedbackEl) w._feedbackEl.textContent = `🎹 Piano case style: ${st}`;
+                    }
+                  },
+                  cue: {
+                    press: (on) => {
+                      if (!on || !p) return;
+                      p.setLegsVisible?.(!p.showLegs);
+                      if (w._feedbackEl) w._feedbackEl.textContent = `🎹 Stand legs ${p.showLegs ? 'ON' : 'OFF'}`;
+                    }
+                  }
+                }
+              };
+            }
+          });
+          w._controlRouter = router;
+          this._syncTargetColorsAndIndicators();
+        }
+        return w._controlRouter;
       }
-      w._controlRouter = router;
-      this._syncTargetColorsAndIndicators();
-    }
-    return w._controlRouter;
-  }
-
   async autoSummonMidiForTarget(targetId, socketKey = null, opts = {}) {
-    const w = this.w;
-    const aliasMap = { gears_front_table: 'gears_front' };
-    const resolvedSocket = aliasMap[socketKey] || socketKey || w._djSocketKey || 'desk_right_wing';
-    w._djTargetId = targetId || w._djTargetId || 'gears';
-    if (opts.cupIndex !== undefined) w._djCupIdx = opts.cupIndex;
-    if (w._djTargetId === 'drone') w._ensureDroneBuilt();
+      const w = this.w;
+      const aliasMap = { gears_front_table: 'gears_front' };
+      const resolvedSocket = aliasMap[socketKey] || socketKey || w._djSocketKey || 'desk_right_wing';
+      w._djTargetId = targetId || w._djTargetId || 'gears';
+      if (opts.cupIndex !== undefined) w._djCupIdx = opts.cupIndex;
+      if (w._djTargetId === 'drone') w._ensureDroneBuilt();
 
-    if (w._workshopSettings.midiAutoSummon !== false && !w._djController) {
-      await this.spawnDjController(resolvedSocket, w._djTargetId);
+      await this._ensureControlRouter();
+      if (w._workshopSettings.midiAutoSummon !== false && !w._djController) {
+        await this.spawnDjController(resolvedSocket, w._djTargetId);
+      }
+
+      this._syncTargetColorsAndIndicators();
+      w._updateHumanJointGizmo();
+      w._syncDjUiState?.();
+      if (w._feedbackEl) w._feedbackEl.textContent = `🎛️ MIX-101 targeted → ${w._djTargetId.toUpperCase()}`;
+      return w._djController;
     }
-
-    this._syncTargetColorsAndIndicators();
-    w._updateHumanJointGizmo();
-    w._syncDjUiState?.();
-    if (w._feedbackEl) w._feedbackEl.textContent = `🎛️ MIX-101 targeted → ${w._djTargetId.toUpperCase()}`;
-    return w._djController;
-  }
-
   async initMidi() {
     const w = this.w;
     if (w._embeddedMachine?.initMidi) return await w._embeddedMachine.initMidi();

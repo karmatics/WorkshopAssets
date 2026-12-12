@@ -77,223 +77,249 @@ class GlbPropInspector {
   }
 
   async loadDefaultWorkshopProps() {
-    if (this._destroyed || !this.workshop?.workshopScene?.root) return;
-    const loader = this._getLoader();
-    if (loader) await this._ensureDraco(loader);
-    const resolve = (p) => this.workshop._resolveCrossAppUrl(p);
+      if (this._destroyed || !this.workshop?.workshopScene?.root) return;
+      const loader = this._getLoader();
+      if (loader) await this._ensureDraco(loader);
+      const resolve = (p) => this.workshop._resolveCrossAppUrl(p);
 
-    const chairHit = await this._loadFirstAvailable([
-      resolve('Assets/models/officechair.glb'),
-      resolve('WorkshopAssets/officechair.glb'),
-      resolve('Workshop/officechair.glb'),
-      './officechair.glb'
-    ]);
-    if (chairHit && !this._destroyed) {
-      const cScene = chairHit.gltf.scene;
-      cScene.updateMatrixWorld(true);
-      const rawBox = new this.THREE.Box3().setFromObject(cScene);
-      const rSz = rawBox.getSize(new this.THREE.Vector3());
-      const rx = (rSz.y < rSz.z * 0.65 && rSz.y < rSz.x * 0.65) ? -90 : 0;
+      const chairHit = await this._loadFirstAvailable([
+        resolve('Assets/models/officechair.glb'),
+        resolve('WorkshopAssets/officechair.glb'),
+        resolve('Workshop/officechair.glb'),
+        './officechair.glb'
+      ]);
+      if (chairHit && !this._destroyed) {
+        const cScene = chairHit.gltf.scene;
+        cScene.updateMatrixWorld(true);
+        const rawBox = new this.THREE.Box3().setFromObject(cScene);
+        const rSz = rawBox.getSize(new this.THREE.Vector3());
+        const rx = (rSz.y < rSz.z * 0.65 && rSz.y < rSz.x * 0.65) ? -90 : 0;
 
-      this._mountLoadedProp({
-        id: 'officechair',
-        label: 'Office Chair (officechair.glb)',
-        url: chairHit.url,
-        scene: cScene,
-        targetHeight: 1.26,
-        scaleAxis: rx === 0 ? 'y' : 'z',
-        position: [-0.35, 0.0, -1.12],
-        rotationDeg: [rx, 180, 0],
-        seatMode: 'floor',
-        cameraHint: { dir: [0.68, 0.40, 0.72], distance: 1.65, targetOffset: [0, 0.60, 0] },
-        onMounted: () => {
-          if (this.workshop.workshopScene?._primitiveChairGroup) {
-            this.workshop.workshopScene._primitiveChairGroup.visible = false;
+        this._mountLoadedProp({
+          id: 'officechair',
+          label: 'Office Chair (officechair.glb)',
+          url: chairHit.url,
+          scene: cScene,
+          targetHeight: 1.26,
+          scaleAxis: rx === 0 ? 'y' : 'z',
+          position: [-0.35, 0.0, -1.12],
+          rotationDeg: [rx, 180, 0],
+          seatMode: 'floor',
+          cameraHint: { dir: [0.68, 0.40, 0.72], distance: 1.65, targetOffset: [0, 0.60, 0] },
+          onMounted: () => {
+            if (this.workshop.workshopScene?._primitiveChairGroup) {
+              this.workshop.workshopScene._primitiveChairGroup.visible = false;
+            }
           }
-        }
-      });
-    }
-
-    const guitarHit = await this._loadFirstAvailable([
-      resolve('Assets/models/guitar.glb'),
-      resolve('WorkshopAssets/guitar.glb'),
-      resolve('Workshop/guitar.glb'),
-      './guitar.glb'
-    ]);
-    if (guitarHit && !this._destroyed) {
-      const gScene = guitarHit.gltf.scene;
-      gScene.updateMatrixWorld(true);
-      const rawBox = new this.THREE.Box3().setFromObject(gScene);
-      const rSz = rawBox.getSize(new this.THREE.Vector3());
-
-      let rotDeg = [0, 0, 5];
-      if (rSz.z > rSz.y * 1.35 && rSz.z >= rSz.x) {
-        rotDeg = [-90, 0, 5];
-      } else if (rSz.x > rSz.y * 1.35 && rSz.x > rSz.z) {
-        rotDeg = [0, 0, 95];
+        });
       }
 
-      this._buildWallGuitarHanger([-2.28, 2.22, -2.99]);
-      this._mountLoadedProp({
-        id: 'guitar',
-        label: 'Acoustic Guitar (guitar.glb)',
-        url: guitarHit.url,
-        scene: gScene,
-        targetHeight: 1.02,
-        position: [-2.28, 1.80, -2.90],
-        rotationDeg: rotDeg,
-        seatMode: 'center',
-        cameraHint: { dir: [0.22, 0.05, 1.0], distance: 1.45, targetOffset: [0, 0, 0] }
-      });
+      const guitarHit = await this._loadFirstAvailable([
+        resolve('Assets/models/guitar.glb'),
+        resolve('WorkshopAssets/guitar.glb'),
+        resolve('Workshop/guitar.glb'),
+        './guitar.glb'
+      ]);
+      if (guitarHit && !this._destroyed) {
+        const gScene = guitarHit.gltf.scene;
+        gScene.updateMatrixWorld(true);
+        const rawBox = new this.THREE.Box3().setFromObject(gScene);
+        const rSz = rawBox.getSize(new this.THREE.Vector3());
+
+        let rotDeg = [0, 0, 5];
+        if (rSz.z > rSz.y * 1.35 && rSz.z >= rSz.x) {
+          rotDeg = [-90, 0, 5];
+        } else if (rSz.x > rSz.y * 1.35 && rSz.x > rSz.z) {
+          rotDeg = [0, 0, 95];
+        }
+
+        this._mountLoadedProp({
+          id: 'guitar',
+          label: 'Acoustic Guitar (guitar.glb)',
+          url: guitarHit.url,
+          scene: gScene,
+          targetHeight: 1.02,
+          position: [-2.28, 1.80, -2.90],
+          rotationDeg: rotDeg,
+          seatMode: 'center',
+          cameraHint: { dir: [0.22, 0.05, 1.0], distance: 1.45, targetOffset: [0, 0, 0] }
+        });
+      }
     }
-  }
 
-  _buildWallGuitarHanger(pos) {
-    const ws = this.workshop?.workshopScene;
-    if (!ws?.root || !this.THREE) return;
-    const THREE = this.THREE;
-    const hGrp = new THREE.Group();
-    hGrp.name = 'GuitarWallHanger';
-    hGrp.position.set(pos[0], pos[1], pos[2]);
+  _buildWallGuitarHanger(pos, parentGroup = null) {
+      const ws = this.workshop?.workshopScene;
+      const targetParent = parentGroup || ws?.root;
+      if (!targetParent || !this.THREE) return null;
+      const THREE = this.THREE;
+      const hGrp = new THREE.Group();
+      hGrp.name = 'GuitarWallHanger';
+      hGrp.position.set(pos[0], pos[1], pos[2]);
 
-    const walnut = new THREE.MeshStandardMaterial({ color: 0x4b2d19, roughness: 0.62, metalness: 0.05 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0xd1a24a, roughness: 0.28, metalness: 0.88 });
-    this._disposables.push(walnut, brass);
+      const walnut = new THREE.MeshStandardMaterial({ color: 0x4b2d19, roughness: 0.62, metalness: 0.05 });
+      const brass = new THREE.MeshStandardMaterial({ color: 0xd1a24a, roughness: 0.28, metalness: 0.88 });
+      this._disposables.push(walnut, brass);
 
-    const reg = (m) => {
-      this._disposables.push(m.geometry);
-      m.castShadow = true;
-      hGrp.add(m);
-      return m;
-    };
-    reg(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.03), walnut));
-    const stem = reg(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.085, 10), brass));
-    stem.rotation.x = Math.PI / 2;
-    stem.position.z = 0.05;
-    const cradle = reg(new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 8, 18, Math.PI * 1.15), brass));
-    cradle.rotation.x = Math.PI / 2;
-    cradle.rotation.z = Math.PI * 0.92;
-    cradle.position.z = 0.095;
+      const reg = (m) => {
+        this._disposables.push(m.geometry);
+        m.castShadow = true;
+        if (parentGroup && parentGroup.userData?.isRoomPropRoot) {
+          m.userData.roomPropRoot = parentGroup;
+        }
+        hGrp.add(m);
+        return m;
+      };
+      reg(new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.03), walnut));
+      const stem = reg(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.085, 10), brass));
+      stem.rotation.x = Math.PI / 2;
+      stem.position.z = 0.05;
+      const cradle = reg(new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 8, 18, Math.PI * 1.15), brass));
+      cradle.rotation.x = Math.PI / 2;
+      cradle.rotation.z = Math.PI * 0.92;
+      cradle.position.z = 0.095;
 
-    ws.root.add(hGrp);
-    this._hangerGroup = hGrp;
-  }
+      targetParent.add(hGrp);
+      this._hangerGroup = hGrp;
+      return hGrp;
+    }
 
   _mountLoadedProp(cfg) {
-    const THREE = this.THREE;
-    const parent = this.workshop?.workshopScene?.root;
-    if (!parent || !cfg.scene) return null;
+        const THREE = this.THREE;
+        const parent = this.workshop?.workshopScene?.root;
+        if (!parent || !cfg.scene) return null;
 
-    const model = cfg.scene;
-    model.updateMatrixWorld(true);
-    const rawBox = new THREE.Box3().setFromObject(model);
-    const rawSize = rawBox.getSize(new THREE.Vector3());
-    const rawCenter = rawBox.getCenter(new THREE.Vector3());
-    const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
-    const autoScale = (cfg.targetHeight || 1.0) / maxDim;
+        const model = cfg.scene;
+        model.updateMatrixWorld(true);
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const rawCenter = rawBox.getCenter(new THREE.Vector3());
+        const maxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
+        const autoScale = (cfg.targetHeight || 1.0) / maxDim;
 
-    const normGroup = new THREE.Group();
-    normGroup.name = `GlbProp_${cfg.id}`;
-    normGroup.userData.isRoomPropRoot = true;
-    normGroup.userData.roomPropId = cfg.id;
-    normGroup.userData.roomPropLabel = cfg.label || cfg.id;
-    normGroup.userData.isGlbGroup = true;
+        const normGroup = new THREE.Group();
+        normGroup.name = `GlbProp_${cfg.id}`;
+        normGroup.userData.isRoomPropRoot = true;
+        normGroup.userData.roomPropId = cfg.id;
+        normGroup.userData.roomPropLabel = cfg.label || cfg.id;
+        normGroup.userData.isGlbGroup = true;
 
-    const r = cfg.rotationDeg || [0, 0, 0];
-    const D2R = Math.PI / 180;
+        const r = cfg.rotationDeg || [0, 0, 0];
+        const D2R = Math.PI / 180;
 
-    let normRotation = [r[0], r[1], r[2]];
-    let uprightWrap = null;
-    if (cfg.id === 'officechair') {
-      uprightWrap = new THREE.Group();
-      uprightWrap.name = 'ChairUprightWrap';
-      model.scale.setScalar(autoScale);
-      uprightWrap.add(model);
-      uprightWrap.rotation.set(r[0] * D2R, 0, r[2] * D2R);
-      uprightWrap.updateMatrixWorld(true);
-      const uBox = new THREE.Box3().setFromObject(uprightWrap);
-      const uCtr = uBox.getCenter(new THREE.Vector3());
-      uprightWrap.position.set(-uCtr.x, -uBox.min.y, -uCtr.z);
-      normGroup.add(uprightWrap);
-      normRotation = [0, r[1], 0];
-    } else {
-      model.scale.setScalar(autoScale);
-      model.updateMatrixWorld(true);
-      const scaledBox = new THREE.Box3().setFromObject(model);
-      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
-      model.position.set(
-        -scaledCenter.x,
-        cfg.seatMode === 'floor' ? -scaledBox.min.y : -scaledCenter.y,
-        -scaledCenter.z
-      );
-      normGroup.add(model);
-    }
-
-    const materialsMeta = this._analyzeMaterials(model);
-    model.traverse((node) => {
-      if (!node.isMesh) return;
-      node.castShadow = true;
-      node.receiveShadow = true;
-      node.userData._origPropMat = node.material;
-      node.userData.glbPropId = cfg.id;
-      node.userData.roomPropRoot = normGroup;
-    });
-
-    const p = cfg.position || [0, 0, 0];
-    normGroup.position.set(p[0], p[1], p[2]);
-    normGroup.rotation.set(normRotation[0] * D2R, normRotation[1] * D2R, normRotation[2] * D2R);
-    normGroup.scale.setScalar(1.0);
-    if (cfg.cameraHint) normGroup.userData.cameraHint = cfg.cameraHint;
-
-    const isWallProp = cfg.id === 'guitar';
-    if (typeof globalThis.ScenePropKit !== 'undefined') {
-      globalThis.ScenePropKit.registerProp(normGroup, {
-        id: cfg.id,
-        label: cfg.label || cfg.id,
-        forceDefault: true,
-        accuDrawHints: {
-          defaultPlane: isWallProp ? 'front' : 'top',
-          planeBias: isWallProp ? { z: 0.65 } : { y: 0.55 },
-          gravityAware: !isWallProp,
-          topUpOnSurface: !isWallProp
+        let normRotation = [r[0], r[1], r[2]];
+        let uprightWrap = null;
+        if (cfg.id === 'officechair' || cfg.id === 'guitar') {
+          uprightWrap = new THREE.Group();
+          uprightWrap.name = cfg.id === 'officechair' ? 'ChairUprightWrap' : 'GuitarUprightWrap';
+          model.scale.setScalar(autoScale);
+          uprightWrap.add(model);
+          uprightWrap.rotation.set(r[0] * D2R, 0, r[2] * D2R);
+          uprightWrap.updateMatrixWorld(true);
+          const uBox = new THREE.Box3().setFromObject(uprightWrap);
+          const uCtr = uBox.getCenter(new THREE.Vector3());
+          uprightWrap.position.set(
+            -uCtr.x,
+            cfg.seatMode === 'floor' ? -uBox.min.y : -uCtr.y,
+            -uCtr.z
+          );
+          normGroup.add(uprightWrap);
+          normRotation = [0, r[1], 0];
+          if (cfg.id === 'guitar') {
+            this._buildWallGuitarHanger([0, 0.42, -0.09], normGroup);
+          }
+        } else {
+          model.scale.setScalar(autoScale);
+          model.updateMatrixWorld(true);
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+          model.position.set(
+            -scaledCenter.x,
+            cfg.seatMode === 'floor' ? -scaledBox.min.y : -scaledCenter.y,
+            -scaledCenter.z
+          );
+          normGroup.add(model);
         }
-      });
-    }
-    if (typeof globalThis.MaterialStudio3D !== 'undefined') {
-      globalThis.MaterialStudio3D.snapshotOriginals(normGroup);
-    }
 
-    parent.add(normGroup);
+        const materialsMeta = this._analyzeMaterials(model);
+        model.traverse((node) => {
+          if (!node.isMesh) return;
+          node.castShadow = true;
+          node.receiveShadow = true;
+          node.userData._origPropMat = node.material;
+          node.userData.glbPropId = cfg.id;
+          node.userData.roomPropRoot = normGroup;
+        });
 
-    const entry = {
-      id: cfg.id,
-      label: cfg.label || cfg.id,
-      url: cfg.url,
-      group: normGroup,
-      model,
-      rawSize: [Number(rawSize.x.toFixed(4)), Number(rawSize.y.toFixed(4)), Number(rawSize.z.toFixed(4))],
-      rawCenter: [Number(rawCenter.x.toFixed(4)), Number(rawCenter.y.toFixed(4)), Number(rawCenter.z.toFixed(4))],
-      autoScale: Number(autoScale.toFixed(5)),
-      materialsMeta,
-      chromeApplied: false,
-      state: {
-        x: p[0], y: p[1], z: p[2],
-        rx: normRotation[0], ry: normRotation[1], rz: normRotation[2],
-        scale: 1.0
+        const p = cfg.position || [0, 0, 0];
+        normGroup.position.set(p[0], p[1], p[2]);
+        normGroup.rotation.set(normRotation[0] * D2R, normRotation[1] * D2R, normRotation[2] * D2R);
+        normGroup.scale.setScalar(1.0);
+        if (cfg.cameraHint) normGroup.userData.cameraHint = cfg.cameraHint;
+
+        const isWallProp = cfg.id === 'guitar';
+        if (typeof globalThis.ScenePropKit !== 'undefined') {
+          globalThis.ScenePropKit.registerProp(normGroup, {
+            id: cfg.id, label: cfg.label || cfg.id, forceDefault: true,
+            accuDrawHints: {
+              defaultPlane: isWallProp ? 'front' : 'top',
+              planeBias: isWallProp ? { z: 0.65 } : { y: 0.55 },
+              gravityAware: !isWallProp,
+              topUpOnSurface: !isWallProp
+            }
+          });
+        }
+        globalThis.MaterialStudio3D?.snapshotOriginals?.(normGroup);
+
+        parent.add(normGroup);
+
+        const entry = {
+          id: cfg.id, label: cfg.label || cfg.id, url: cfg.url, group: normGroup, model: cfg.id === 'guitar' ? uprightWrap : model,
+          rawSize: [Number(rawSize.x.toFixed(4)), Number(rawSize.y.toFixed(4)), Number(rawSize.z.toFixed(4))],
+          rawCenter: [Number(rawCenter.x.toFixed(4)), Number(rawCenter.y.toFixed(4)), Number(rawCenter.z.toFixed(4))],
+          autoScale: Number(autoScale.toFixed(5)), materialsMeta, chromeApplied: false,
+          state: { x: p[0], y: p[1], z: p[2], rx: normRotation[0], ry: normRotation[1], rz: normRotation[2], scale: 1.0 }
+        };
+
+        if (cfg.id === 'officechair') {
+          this._setupArticulatedChair(entry, uprightWrap);
+        }
+
+        if (typeof globalThis.ScenePropKit !== 'undefined') {
+          const self = this;
+          globalThis.ScenePropKit.setCapabilities(normGroup, {
+            midiTarget: cfg.id === 'officechair' ? 'chair' : 'object',
+            midiLabel: cfg.id === 'officechair' ? '🎛️ MIDI Chair' : '🎛️ Move 3D',
+            midiSocket: 'gears_front',
+            cameraHint: cfg.cameraHint || null,
+            onTransformChanged: (obj, fullSave) => {
+              const R2D = 180 / Math.PI;
+              Object.assign(entry.state, {
+                x: obj.position.x, y: obj.position.y, z: obj.position.z,
+                rx: obj.rotation.x * R2D, ry: obj.rotation.y * R2D, rz: obj.rotation.z * R2D,
+                scale: obj.scale.x
+              });
+              if (fullSave) self._syncUi();
+            },
+            onRestoreDefault: () => {
+              if (entry.chairRig) self.setChairPose(entry, { swivelDeg: 0, lift: 0 });
+              self._syncUi();
+            },
+            contextActions: () => {
+              const acts = [{ label: '✨ Chrome', onClick: () => self._toggleChromeOnEntry(entry, !entry.chromeApplied) }];
+              if (entry.chairRig) {
+                acts.unshift({ label: '🔄 Swivel 45°', onClick: () => self.setChairPose(entry, { swivelDeg: entry.chairRig.swivelDeg + 45 }) });
+              }
+              return acts;
+            }
+          });
+        }
+
+        this.entries.set(cfg.id, entry);
+        this.activeId = cfg.id;
+        cfg.onMounted?.(entry);
+        this._syncUi();
+        return entry;
       }
-    };
-
-    if (cfg.id === 'officechair') {
-      this._setupArticulatedChair(entry, uprightWrap);
-    }
-
-    this.entries.set(cfg.id, entry);
-    this.activeId = cfg.id;
-    cfg.onMounted?.(entry);
-    this._syncUi();
-    return entry;
-  }
-
   _getAllEntries() {
     const list = Array.from(this.entries.values());
     const mic = this.workshop?._microphone3D;

@@ -690,189 +690,221 @@ class WorkshopPropsAndPlants {
   }
 
   static async attachLuxoManipulator(ws, targetId = null, opts = {}) {
-    const interactor = opts.interactor || ws._getInteractor?.() || null;
+      const interactor = opts.interactor || ws._getInteractor?.() || null;
 
-    if (ws._workshopManipulator) {
-      const old = ws._workshopManipulator;
-      ws._workshopManipulator = null;
-      if (interactor && interactor.activeManipulator === old) {
-        interactor.activeManipulator = null;
+      if (ws._luxoDirectPullCleanup) {
+        ws._luxoDirectPullCleanup();
+        ws._luxoDirectPullCleanup = null;
       }
-      old.dispose();
-    }
-    if (ws._luxoRig?.selRingMat) {
-      ws._luxoRig.selRingMat.visible = targetId === 'lamp';
-    }
-    if (!targetId) {
-      ws._activeManipTarget = null;
-      if (ws.app?.controls) ws.app.controls.enabled = true;
-      return null;
-    }
-
-    if (typeof globalThis.AccuDrawManipulator === 'undefined') {
-      const url = ws._resolveCrossAppUrl('Library/AccuDrawManipulator.js');
-      await new Promise((resolve) => {
-        const s = document.createElement('script');
-        s.src = url;
-        s.onload = resolve;
-        s.onerror = resolve;
-        document.head.appendChild(s);
-      }).catch(() => {});
-    }
-
-    const Manip = globalThis.AccuDrawManipulator;
-    const THREE = ws.THREE;
-    const dom = ws.app?.renderer?.domElement;
-    const camera = ws.app?.camera;
-    if (!Manip || !THREE || !dom || !camera || targetId !== 'lamp' || !ws._luxoRig) return null;
-
-    ws._activeManipTarget = 'lamp';
-    const threeCtx = {
-      THREE, scene: ws.scene, camera, domElement: dom,
-      renderer: ws.app?.renderer || null, controls: ws.app?.controls || null
-    };
-    const handleDismiss = () => {
-      const cur = ws._workshopManipulator;
-      ws._workshopManipulator = null;
-      ws._activeManipTarget = null;
-      if (interactor && interactor.activeManipulator === cur) {
-        interactor.activeManipulator = null;
+      if (ws._workshopManipulator) {
+        const old = ws._workshopManipulator;
+        ws._workshopManipulator = null;
+        if (interactor && interactor.activeManipulator === old) interactor.activeManipulator = null;
+        old.dispose();
       }
-      if (ws._luxoRig?.selRingMat) ws._luxoRig.selRingMat.visible = false;
-    };
-    const safeMode = (m, allowed) => (allowed.includes(m) ? m : allowed[0]);
-    const surfReg = globalThis.SupportSurface3D?.shared || null;
-    const sharedOpts = {
-      frameMode: opts.frameMode || 'world',
-      env: opts.env || null,
-      hierarchyRoot: ws.root,
-      onFrameModeChanged: opts.onFrameModeChanged,
-      onStepHierarchy: opts.onStepHierarchy,
-      onSelectHierarchyNode: opts.onSelectHierarchyNode,
-      onGroupAction: opts.onGroupAction,
-      onMaterialAction: opts.onMaterialAction
-    };
-
-    if (ws._lampControlMode === 'ik') {
-      if (!ws._luxoIkProxy) {
-        ws._luxoIkProxy = new THREE.Group();
-        ws._luxoIkProxy.name = 'LuxoIKTargetProxy';
-        ws.root.add(ws._luxoIkProxy);
+      if (ws._luxoRig?.selRingMat) ws._luxoRig.selRingMat.visible = targetId === 'lamp';
+      if (!targetId) {
+        ws._activeManipTarget = null;
+        if (ws.app?.controls) ws.app.controls.enabled = true;
+        return null;
       }
-      const headPos = new THREE.Vector3();
-      const baseWorld = new THREE.Vector3();
-      ws._luxoRig.group.updateMatrixWorld(true);
-      ws._luxoRig.group.getWorldPosition(baseWorld);
-      ws._luxoRig.head.updateMatrixWorld(true);
-      ws._luxoRig.head.getWorldPosition(headPos);
-      ws._luxoIkProxy.position.copy(headPos);
-      ws._luxoIkProxy.quaternion.identity();
 
-      const lampScale = Math.max(0.5, ws._luxoRig.group.scale?.y || 1.0);
-      const reach = 0.95 * lampScale;
-      let dialStartState = null;
-      const allowed = ['planeFlip', 'dial'];
+      if (typeof globalThis.AccuDrawManipulator === 'undefined') {
+        const url = ws._resolveCrossAppUrl?.('Library/AccuDrawManipulator.js') || '/Library/AccuDrawManipulator.js';
+        await new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = url; s.onload = resolve; s.onerror = resolve;
+          document.head.appendChild(s);
+        }).catch(() => {});
+      }
 
-      ws._workshopManipulator = Manip.attach(threeCtx, ws._luxoIkProxy, {
-        ...sharedOpts,
-        mode: safeMode(ws._manipMode, allowed),
-        allowedModes: allowed,
-        defaultPlane: 'top',
-        planeBias: { y: 0.45 },
-        referenceObject: ws._luxoRig.group,
-        gravityAware: false,
-        handleHitsOnly: true,
-        popToCursorOnDisc: false,
-        flashOutlineOnSelect: false,
-        discRadius: 0.15,
-        dialRadius: 0.18,
-        bounds: {
-          minX: baseWorld.x - reach, maxX: baseWorld.x + reach,
-          minY: baseWorld.y + 0.06, maxY: baseWorld.y + reach,
-          minZ: baseWorld.z - reach, maxZ: baseWorld.z + reach
-        },
-        showHud: true,
-        hudTitle: '💡 Red Luxo Lamp (IK SmartPlane)',
-        onModeChanged: (m) => { ws._manipMode = m; },
-        onDismiss: handleDismiss,
-        onDragStart: () => {
-          ws._isDraggingLampIK = true;
-          dialStartState = { ...ws._luxoRig.state };
-        },
-        onDragMove: (info) => {
-          if (info.worldAxis && dialStartState) {
-            const dRad = info.angleRad || 0;
-            if (info.axisKey === 'x') ws.poseLuxoLamp({ headPitch: dialStartState.headPitch + dRad });
-            else if (info.axisKey === 'z') ws.poseLuxoLamp({ headRoll: dialStartState.headRoll + dRad });
-            else ws.poseLuxoLamp({ swivel: dialStartState.swivel + dRad });
-          } else if (info.worldPos) {
-            ws.solveLuxoIK(info.worldPos);
-          }
-        },
-        onDragEnd: () => {
-          ws._isDraggingLampIK = false;
-          const solvedHead = new THREE.Vector3();
-          ws._luxoRig.head.getWorldPosition(solvedHead);
-          ws._luxoIkProxy.position.copy(solvedHead);
-          ws._workshopManipulator?.refreshBounds();
-        },
-        extraActions: [
-          { id: 'base', label: '🔧 Whole Lamp', onClick: () => { ws._lampControlMode = 'base'; ws.selectWorkshopManipulator('lamp', opts); } },
-          { id: 'bulb', label: ws._deskLampOn ? '💡 On' : '⚫ Off', onClick: () => { ws.setDeskLampOn(!ws._deskLampOn); ws.selectWorkshopManipulator('lamp', opts); } },
-          { id: 'track', label: ws._lampTrackTestBlock ? '🎯 Track: ON' : '🎯 Track Block', onClick: () => { ws.setLuxoTrackTestBlock(!ws._lampTrackTestBlock); ws.selectWorkshopManipulator('lamp', opts); } },
-          { id: 'reset', label: '↺ Reset', onClick: () => { ws.setLuxoTrackTestBlock(false); ws.poseLuxoLamp(ws._luxoRig.defaults); ws.selectWorkshopManipulator('lamp', opts); } }
-        ]
-      });
-    } else {
-      const allowed = ['planeFlip', 'dial', 'scale'];
-      ws._workshopManipulator = Manip.attach(threeCtx, ws._luxoRig.group, {
-        ...sharedOpts,
-        mode: safeMode(ws._manipMode, allowed),
-        allowedModes: allowed,
-        defaultPlane: 'top',
-        planeBias: { y: 0.65 },
-        hitPoint: opts.hitPoint || null,
-        handleHitsOnly: false,
-        allowBodyDrag: true,
-        popToCursorOnDisc: false,
-        discRadius: 0.16,
-        dialRadius: 0.21,
-        gravityAware: true,
-        topUpOnSurface: true,
-        supportSurfaceRegistry: surfReg,
-        groundY: 0.0,
-        minScale: 0.65,
-        maxScale: 1.75,
-        bounds: { minX: -3.65, maxX: 3.65, minY: 0.0, maxY: 3.55, minZ: -2.95, maxZ: 2.95 },
-        showHud: true,
-        hudTitle: '💡 Red Luxo Lamp (Whole Lamp)',
-        onModeChanged: (m) => { ws._manipMode = m; },
-        onDismiss: handleDismiss,
-        extraActions: [
-          { id: 'ik', label: '🦾 IK Aim', onClick: () => { ws._lampControlMode = 'ik'; ws.selectWorkshopManipulator('lamp', opts); } },
-          { id: 'bulb', label: ws._deskLampOn ? '💡 On' : '⚫ Off', onClick: () => { ws.setDeskLampOn(!ws._deskLampOn); ws.selectWorkshopManipulator('lamp', opts); } },
-          {
-            id: 'reset',
-            label: '↺ Reset',
-            onClick: () => {
-              ws.setLuxoTrackTestBlock(false);
-              ws._luxoRig.group.position.set(-1.60, 0.895, -2.06);
-              ws._luxoRig.group.rotation.set(0, 1.15, 0);
-              ws._luxoRig.group.scale.set(1, 1, 1);
-              ws.poseLuxoLamp(ws._luxoRig.defaults);
-              ws.selectWorkshopManipulator('lamp', opts);
+      const Manip = globalThis.AccuDrawManipulator;
+      const THREE = ws.THREE;
+      const dom = ws.app?.renderer?.domElement;
+      const camera = ws.app?.camera;
+      if (!Manip || !THREE || !dom || !camera || targetId !== 'lamp' || !ws._luxoRig) return null;
+
+      ws._activeManipTarget = 'lamp';
+      const threeCtx = { THREE, scene: ws.scene, camera, domElement: dom, renderer: ws.app?.renderer || null, controls: ws.app?.controls || null };
+      const handleDismiss = () => {
+        if (ws._luxoDirectPullCleanup) { ws._luxoDirectPullCleanup(); ws._luxoDirectPullCleanup = null; }
+        const cur = ws._workshopManipulator;
+        ws._workshopManipulator = null;
+        ws._activeManipTarget = null;
+        if (interactor && interactor.activeManipulator === cur) interactor.activeManipulator = null;
+        if (ws._luxoRig?.selRingMat) ws._luxoRig.selRingMat.visible = false;
+      };
+      const safeMode = (m, allowed) => (allowed.includes(m) ? m : allowed[0]);
+      const surfReg = globalThis.SupportSurface3D?.shared || null;
+      const sharedOpts = {
+        frameMode: opts.frameMode || 'world',
+        env: opts.env || null,
+        hierarchyRoot: ws.root,
+        onFrameModeChanged: opts.onFrameModeChanged,
+        onStepHierarchy: opts.onStepHierarchy,
+        onSelectHierarchyNode: opts.onSelectHierarchyNode,
+        onGroupAction: opts.onGroupAction,
+        onMaterialAction: opts.onMaterialAction
+      };
+
+      if (ws._lampControlMode === 'ik') {
+        if (!ws._luxoIkProxy) {
+          ws._luxoIkProxy = new THREE.Group();
+          ws._luxoIkProxy.name = 'LuxoIKTargetProxy';
+          ws.root.add(ws._luxoIkProxy);
+        }
+        const headPos = new THREE.Vector3();
+        const baseWorld = new THREE.Vector3();
+        ws._luxoRig.group.updateMatrixWorld(true);
+        ws._luxoRig.group.getWorldPosition(baseWorld);
+        ws._luxoRig.head.updateMatrixWorld(true);
+        ws._luxoRig.head.getWorldPosition(headPos);
+        ws._luxoIkProxy.position.copy(headPos);
+        ws._luxoIkProxy.quaternion.identity();
+
+        const lampScale = Math.max(0.5, ws._luxoRig.group.scale?.y || 1.0);
+        const reach = 0.95 * lampScale;
+        let dialStartState = null;
+        const allowed = ['planeFlip', 'dial'];
+
+        ws._workshopManipulator = Manip.attach(threeCtx, ws._luxoIkProxy, {
+          ...sharedOpts,
+          mode: safeMode(ws._manipMode, allowed),
+          allowedModes: allowed,
+          defaultPlane: 'top',
+          planeBias: { y: 0.45 },
+          referenceObject: ws._luxoRig.group,
+          gravityAware: false,
+          handleHitsOnly: true,
+          popToCursorOnDisc: false,
+          flashOutlineOnSelect: false,
+          discRadius: 0.15,
+          dialRadius: 0.18,
+          bounds: {
+            minX: baseWorld.x - reach, maxX: baseWorld.x + reach,
+            minY: baseWorld.y + 0.06, maxY: baseWorld.y + reach,
+            minZ: baseWorld.z - reach, maxZ: baseWorld.z + reach
+          },
+          showHud: true,
+          hudTitle: '💡 Red Luxo Lamp (IK Pull)',
+          onModeChanged: (m) => { ws._manipMode = m; },
+          onDismiss: handleDismiss,
+          onDragStart: () => { ws._isDraggingLampIK = true; dialStartState = { ...ws._luxoRig.state }; },
+          onDragMove: (info) => {
+            if (info.worldAxis && dialStartState) {
+              const dRad = info.angleRad || 0;
+              if (info.axisKey === 'x') ws.poseLuxoLamp({ headPitch: dialStartState.headPitch + dRad });
+              else if (info.axisKey === 'z') ws.poseLuxoLamp({ headRoll: dialStartState.headRoll + dRad });
+              else ws.poseLuxoLamp({ swivel: dialStartState.swivel + dRad });
+            } else if (info.worldPos) {
+              ws.solveLuxoIK(info.worldPos);
             }
-          }
-        ]
-      });
-    }
+          },
+          onDragEnd: () => {
+            ws._isDraggingLampIK = false;
+            const solvedHead = new THREE.Vector3();
+            ws._luxoRig.head.getWorldPosition(solvedHead);
+            ws._luxoIkProxy.position.copy(solvedHead);
+            ws._workshopManipulator?.refreshBounds();
+          },
+          extraActions: [
+            { id: 'base', label: '🔧 Whole Lamp', onClick: () => { ws._lampControlMode = 'base'; WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } },
+            { id: 'bulb', label: ws._deskLampOn ? '💡 On' : '⚫ Off', onClick: () => { ws.setDeskLampOn(!ws._deskLampOn); WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } },
+            { id: 'track', label: ws._lampTrackTestBlock ? '🎯 Track: ON' : '🎯 Track Block', onClick: () => { ws.setLuxoTrackTestBlock?.(!ws._lampTrackTestBlock); WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } },
+            { id: 'reset', label: '↺ Reset', onClick: () => { ws.setLuxoTrackTestBlock?.(false); ws.poseLuxoLamp(ws._luxoRig.defaults); WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } }
+          ]
+        });
 
-    if (interactor && ws._workshopManipulator) {
-      interactor.activeManipulator = ws._workshopManipulator;
-    }
-    return ws._workshopManipulator;
-  }
+        // Allow pulling directly on the lamp shade/arms in 3D to drive the IK proxy while base stays anchored
+        const pullRc = new THREE.Raycaster();
+        let pullingPid = null;
+        const onPullDown = (ev) => {
+          if (ev.button !== 0 || ev.altKey || ev.ctrlKey || ev.metaKey || (ev.buttons & 3) === 3) return;
+          const m = ws._workshopManipulator;
+          if (!m || m.mode !== 'planeFlip' || m.isDragging() || m.isPlacing?.()) return;
+          const rect = dom.getBoundingClientRect();
+          pullRc.setFromCamera(new THREE.Vector2(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1), camera);
+          const hits = pullRc.intersectObjects(m.getHitTargets().concat(m.getChipTargets()), false);
+          if (hits.length > 0) return;
+          const lampHits = pullRc.intersectObject(ws._luxoRig.group, true);
+          const armHit = lampHits.find((h) => h.object?.isMesh && h.object.userData?.luxoPart !== 'base');
+          if (!armHit) return;
+          pullingPid = ev.pointerId;
+          m.beginDrag(ev, armHit.point, { fromDisc: true, fromRim: false, fromArrow: false, hitObject: armHit.object });
+          try { dom.setPointerCapture?.(ev.pointerId); } catch (_) {}
+          if (ws.app?.controls) ws.app.controls.enabled = false;
+          dom.style.cursor = 'grabbing';
+          ev.stopImmediatePropagation();
+          ev.preventDefault();
+        };
+        const onPullMove = (ev) => {
+          if (pullingPid === null || (ev.pointerId !== undefined && ev.pointerId !== pullingPid)) return;
+          ws._workshopManipulator?.updateDrag(ev);
+        };
+        const onPullUp = (ev) => {
+          if (pullingPid === null || (ev.pointerId !== undefined && ev.pointerId !== pullingPid)) return;
+          try { if (dom.hasPointerCapture?.(pullingPid)) dom.releasePointerCapture(pullingPid); } catch (_) {}
+          pullingPid = null;
+          ws._workshopManipulator?.endDrag();
+          if (ws.app?.controls) ws.app.controls.enabled = true;
+          dom.style.cursor = 'default';
+        };
+        dom.addEventListener('pointerdown', onPullDown, true);
+        window.addEventListener('pointermove', onPullMove, true);
+        window.addEventListener('pointerup', onPullUp, true);
+        ws._luxoDirectPullCleanup = () => {
+          dom.removeEventListener('pointerdown', onPullDown, true);
+          window.removeEventListener('pointermove', onPullMove, true);
+          window.removeEventListener('pointerup', onPullUp, true);
+        };
+      } else {
+        const allowed = ['planeFlip', 'dial', 'scale'];
+        ws._workshopManipulator = Manip.attach(threeCtx, ws._luxoRig.group, {
+          ...sharedOpts,
+          mode: safeMode(ws._manipMode, allowed),
+          allowedModes: allowed,
+          defaultPlane: 'top',
+          planeBias: { y: 0.65 },
+          hitPoint: opts.hitPoint || null,
+          handleHitsOnly: false,
+          allowBodyDrag: true,
+          popToCursorOnDisc: false,
+          discRadius: 0.16,
+          dialRadius: 0.21,
+          gravityAware: true,
+          topUpOnSurface: true,
+          supportSurfaceRegistry: surfReg,
+          groundY: 0.0,
+          minScale: 0.65,
+          maxScale: 1.75,
+          bounds: { minX: -3.65, maxX: 3.65, minY: 0.0, maxY: 3.55, minZ: -2.95, maxZ: 2.95 },
+          showHud: true,
+          hudTitle: '💡 Red Luxo Lamp (Whole Lamp)',
+          onModeChanged: (m) => { ws._manipMode = m; },
+          onDismiss: handleDismiss,
+          extraActions: [
+            { id: 'ik', label: '🦾 IK Aim', onClick: () => { ws._lampControlMode = 'ik'; WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } },
+            { id: 'bulb', label: ws._deskLampOn ? '💡 On' : '⚫ Off', onClick: () => { ws.setDeskLampOn(!ws._deskLampOn); WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts); } },
+            {
+              id: 'reset', label: '↺ Reset',
+              onClick: () => {
+                ws.setLuxoTrackTestBlock?.(false);
+                ws._luxoRig.group.position.set(-1.60, 0.895, -2.06);
+                ws._luxoRig.group.rotation.set(0, 1.15, 0);
+                ws._luxoRig.group.scale.set(1, 1, 1);
+                ws.poseLuxoLamp(ws._luxoRig.defaults);
+                WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', opts);
+              }
+            }
+          ]
+        });
+      }
 
+      if (interactor && ws._workshopManipulator) {
+        interactor.activeManipulator = ws._workshopManipulator;
+      }
+      return ws._workshopManipulator;
+    }
   static playRoomTone(ws, freqs = [440, 660], dur = 0.08, type = 'triangle') {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1355,6 +1387,56 @@ class WorkshopPropsAndPlants {
           };
         }
       });
+    }
+
+  static configureLuxoCapabilities(ws, lamp, targetGroup = null) {
+      const rig = lamp?.getRig?.() || ws?._luxoRig;
+      const grp = targetGroup || rig?.group;
+      if (!grp || typeof globalThis.ScenePropKit === 'undefined') return null;
+
+      globalThis.ScenePropKit.setCapabilities(grp, {
+        midiTarget: 'lamp',
+        midiLabel: '🎛️ MIDI Lamp',
+        midiSocket: 'operator_desk',
+        cameraHint: { dir: [0.65, 0.45, 0.72], distance: 0.90 },
+        onSelect: (frontHit, e, interactor) => {
+          if (ws._luxoRig?.group) {
+            interactor.selectedObject = ws._luxoRig.group;
+            const isHeadOrArm = frontHit.object?.userData?.luxoPart && frontHit.object.userData.luxoPart !== 'base';
+            interactor.detachManipulator();
+            ws._lampControlMode = isHeadOrArm ? 'ik' : 'base';
+            WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', {
+              interactor,
+              hitPoint: frontHit.point ? frontHit.point.clone() : null,
+              frameMode: interactor.preferredFrameMode,
+              env: interactor.env,
+              onFrameModeChanged: (fm) => { interactor.preferredFrameMode = fm; interactor.updateMultiSelectionBoxes(); },
+              onStepHierarchy: (dir, curObj) => (dir === 'up' ? interactor.stepSelectionParent(curObj) : interactor.stepSelectionChild(curObj)),
+              onMaterialAction: (curObj) => globalThis.MaterialStudio3D?.openDialog({ THREE: ws.THREE, scene: ws.scene, camera: ws.app?.camera, renderer: ws.app?.renderer, env: interactor.env }, curObj)
+            });
+            interactor.onOpenMoveMidi?.(ws._luxoRig.group, { midiTarget: 'lamp', midiSocket: 'operator_desk' });
+            interactor.showContextBar({
+              title: `💡 Red Luxo Lamp (${ws._lampControlMode === 'ik' ? 'IK Aim' : 'Whole Lamp'})`,
+              onZoom: () => interactor.onFlyTo?.(ws._luxoRig.group, { cameraHint: { dir: [0.65, 0.45, 0.72], distance: 0.90 } }),
+              onCenter: () => interactor.showPivotMarker(new ws.THREE.Box3().setFromObject(ws._luxoRig.group).getCenter(new ws.THREE.Vector3())),
+              midiLabel: interactor.onOpenMoveMidi ? '🎛️ MIDI Lamp' : null,
+              onMidi: interactor.onOpenMoveMidi ? () => interactor.onOpenMoveMidi(ws._luxoRig.group, { midiTarget: 'lamp', midiSocket: 'operator_desk' }) : null,
+              extras: [
+                { label: ws._lampControlMode === 'ik' ? '🔧 Whole Lamp' : '🦾 IK Aim', onClick: () => { ws._lampControlMode = ws._lampControlMode === 'ik' ? 'base' : 'ik'; WorkshopPropsAndPlants.attachLuxoManipulator(ws, 'lamp', { interactor }); } },
+                { label: ws._deskLampOn !== false ? '💡 Off' : '💡 On', onClick: () => ws.setDeskLampOn?.(!(ws._deskLampOn !== false)) },
+                { label: '↺ Reset', onClick: () => ws.poseLuxoLamp?.(ws._luxoRig.defaults) }
+              ]
+            });
+            return true;
+          }
+          return false;
+        },
+        onRestoreDefault: () => {
+          ws.setLuxoTrackTestBlock?.(false);
+          ws.poseLuxoLamp?.(rig.defaults);
+        }
+      });
+      return grp.userData.capabilities;
     }
 }
 

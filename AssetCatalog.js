@@ -13,28 +13,29 @@ class AssetCatalog {
   static _registry = new Map();
 
   static register(def) {
-      if (!def || !def.id) throw new Error('AssetCatalog.register requires an id.');
-      const entry = {
-        id: def.id,
-        name: def.name || def.id,
-        category: def.category || 'props',
-        attachment: def.attachment || 'floor',
-        seatable: def.seatable !== undefined ? Boolean(def.seatable) : (def.attachment !== 'wall' && def.attachment !== 'ceiling'),
-        supportSurfaces: Array.isArray(def.supportSurfaces) ? def.supportSurfaces : [],
-        nestedAssets: Array.isArray(def.nestedAssets) ? def.nestedAssets : [],
-        sourceType: def.sourceType || 'procedural',
-        sourceUrl: def.sourceUrl || null,
-        defaultHeight: def.defaultHeight || null,
-        defaultScale: def.defaultScale || 1.0,
-        cameraHint: def.cameraHint || { dir: [0.55, 0.42, 0.85], orbitRad: 0 },
-        isLegacyGroup: Boolean(def.isLegacyGroup),
-        isAsync: Boolean(def.isAsync || typeof def.buildAsync === 'function'),
-        build: def.build || null,
-        buildAsync: def.buildAsync || null
-      };
-      this._registry.set(entry.id, entry);
-      return entry;
-    }
+        if (!def || !def.id) throw new Error('AssetCatalog.register requires an id.');
+        const entry = {
+          id: def.id,
+          name: def.name || def.id,
+          category: def.category || 'props',
+          attachment: def.attachment || 'floor',
+          seatable: def.seatable !== undefined ? Boolean(def.seatable) : (def.attachment !== 'wall' && def.attachment !== 'ceiling'),
+          supportSurfaces: Array.isArray(def.supportSurfaces) ? def.supportSurfaces : [],
+          nestedAssets: Array.isArray(def.nestedAssets) ? def.nestedAssets : [],
+          accuDrawHints: def.accuDrawHints && typeof def.accuDrawHints === 'object' ? { ...def.accuDrawHints } : null,
+          sourceType: def.sourceType || 'procedural',
+          sourceUrl: def.sourceUrl || null,
+          defaultHeight: def.defaultHeight || null,
+          defaultScale: def.defaultScale || 1.0,
+          cameraHint: def.cameraHint || { dir: [0.55, 0.42, 0.85], orbitRad: 0 },
+          isLegacyGroup: Boolean(def.isLegacyGroup),
+          isAsync: Boolean(def.isAsync || typeof def.buildAsync === 'function'),
+          build: def.build || null,
+          buildAsync: def.buildAsync || null
+        };
+        this._registry.set(entry.id, entry);
+        return entry;
+      }
   static get(id) {
       this._ensureLazyRegistrations();
       return this._registry.get(id) || null;
@@ -399,207 +400,207 @@ class AssetCatalog {
       }
       return this._finalizeBuiltAsset(THREE, def, group, opts);
     }
+
   static setBoundingBoxMode(THREE, rootObj, enabled, opts = {}) {
-      if (!THREE || !rootObj) return 0;
-      const wantBox = Boolean(enabled);
-      const palette = [0x00f2fe, 0xfbbf24, 0x34d399, 0xf472b6, 0xa78bfa];
+        if (!THREE || !rootObj) return 0;
+        const wantBox = Boolean(enabled);
+        rootObj.userData._bboxOnlyActive = wantBox;
+        const palette = [0x00f2fe, 0xfbbf24, 0x34d399, 0xf472b6, 0xa78bfa];
 
-      const isHelperNode = (n) => Boolean(
-        n?.userData?._isAssetBBoxHelper ||
-        n?.userData?.isInspectorHelper ||
-        n?.userData?.isAccuDrawManipulator ||
-        n?.userData?.isPivotMarker
-      );
+        const isHelperNode = (n) => Boolean(
+          n?.userData?._isAssetBBoxHelper ||
+          n?.userData?.isInspectorHelper ||
+          n?.userData?.isAccuDrawManipulator ||
+          n?.userData?.isPivotMarker
+        );
 
-      const removeAllBBoxHelpers = () => {
-        const toRemove = [];
-        rootObj.traverse((n) => {
-          if (n.userData?._isAssetBBoxHelper) toRemove.push(n);
-        });
-        for (const h of toRemove) {
-          if (h.parent) h.parent.remove(h);
-          h.traverse((c) => {
-            if (c.geometry) try { c.geometry.dispose(); } catch (e) {}
-            if (c.material) try { c.material.dispose(); } catch (e) {}
+        const removeAllBBoxHelpers = () => {
+          const toRemove = [];
+          rootObj.traverse((n) => {
+            if (n.userData?._isAssetBBoxHelper) toRemove.push(n);
           });
-        }
-      };
-
-      removeAllBBoxHelpers();
-
-      if (!wantBox) {
-        rootObj.traverse((n) => {
-          if (isHelperNode(n)) return;
-          if (n.userData?._origBBoxVis !== undefined) {
-            n.visible = n.userData._origBBoxVis;
-            delete n.userData._origBBoxVis;
+          for (const h of toRemove) {
+            if (h.parent) h.parent.remove(h);
+            h.traverse((c) => {
+              if (c.geometry) try { c.geometry.dispose(); } catch (e) {}
+              if (c.material) try { c.material.dispose(); } catch (e) {}
+            });
           }
-        });
-        return 0;
-      }
+        };
 
-      // Collect asset / prop roots in depth order so each gets an oriented local bounding box
-      const assetRoots = [];
-      const visit = (node, depth) => {
-        if (!node || isHelperNode(node)) return;
-        const isAsset = Boolean(node !== rootObj && (node.userData?.assetId || node.userData?.isRoomPropRoot));
-        if (isAsset) assetRoots.push({ node, depth });
-        for (const ch of (node.children || [])) {
-          visit(ch, isAsset ? depth + 1 : depth);
+        removeAllBBoxHelpers();
+
+        if (!wantBox) {
+          rootObj.traverse((n) => {
+            if (isHelperNode(n)) return;
+            if (n.userData?._origBBoxVis !== undefined) {
+              n.visible = n.userData._origBBoxVis;
+              delete n.userData._origBBoxVis;
+            }
+          });
+          return 0;
         }
-      };
-      visit(rootObj, 0);
 
-      // Compute local Box3 in each asset node's OWN coordinate frame before hiding meshes
-      rootObj.updateMatrixWorld(true);
-      const localBoxes = new Map();
-      const vTmp = new THREE.Vector3();
+        const assetRoots = [];
+        const visit = (node, depth) => {
+          if (!node || isHelperNode(node)) return;
+          const isAsset = Boolean(
+            node !== rootObj && (
+              node.userData?.assetId ||
+              node.userData?.isRoomPropRoot ||
+              node.userData?.teacupInstance ||
+              node.userData?.humanInstance ||
+              node.userData?.gearsInstance
+            )
+          );
+          if (isAsset) assetRoots.push({ node, depth });
+          for (const ch of (node.children || [])) {
+            visit(ch, isAsset ? depth + 1 : depth);
+          }
+        };
+        visit(rootObj, 0);
 
-      for (const { node } of assetRoots) {
-        node.updateMatrixWorld(true);
-        const invNode = node.matrixWorld.clone().invert();
-        const lBox = new THREE.Box3();
-        node.traverse((m) => {
-          if (!m.isMesh || !m.geometry || isHelperNode(m)) return;
-          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-          const gb = m.geometry.boundingBox;
-          if (!gb || gb.isEmpty()) return;
-          m.updateMatrixWorld(true);
-          const rel = new THREE.Matrix4().multiplyMatrices(invNode, m.matrixWorld);
-          for (let ix = 0; ix < 2; ix++) {
-            for (let iy = 0; iy < 2; iy++) {
-              for (let iz = 0; iz < 2; iz++) {
-                vTmp.set(
-                  ix ? gb.max.x : gb.min.x,
-                  iy ? gb.max.y : gb.min.y,
-                  iz ? gb.max.z : gb.min.z
-                ).applyMatrix4(rel);
+        rootObj.updateMatrixWorld(true);
+        const localBoxes = new Map();
+        const vTmp = new THREE.Vector3();
+        const instMat = new THREE.Matrix4();
+
+        for (const { node } of assetRoots) {
+          node.updateMatrixWorld(true);
+          const invNode = node.matrixWorld.clone().invert();
+          const lBox = new THREE.Box3();
+          node.traverse((m) => {
+            if (!m.isMesh || !m.geometry || isHelperNode(m)) return;
+            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+            const gb = m.geometry.boundingBox;
+            if (!gb || gb.isEmpty()) return;
+            m.updateMatrixWorld(true);
+            const relBase = new THREE.Matrix4().multiplyMatrices(invNode, m.matrixWorld);
+            const expandMat = (mat) => {
+              for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) for (let iz = 0; iz < 2; iz++) {
+                vTmp.set(ix ? gb.max.x : gb.min.x, iy ? gb.max.y : gb.min.y, iz ? gb.max.z : gb.min.z).applyMatrix4(mat);
                 lBox.expandByPoint(vTmp);
               }
+            };
+            if (m.isInstancedMesh && m.count > 0) {
+              const tmpM = new THREE.Matrix4();
+              for (let ii = 0; ii < m.count; ii++) {
+                m.getMatrixAt(ii, instMat);
+                tmpM.multiplyMatrices(relBase, instMat);
+                expandMat(tmpM);
+              }
+            } else {
+              expandMat(relBase);
             }
-          }
-        });
-        if (!lBox.isEmpty()) localBoxes.set(node, lBox);
-      }
+          });
+          if (!lBox.isEmpty()) localBoxes.set(node, lBox);
+        }
 
-      // Hide real render meshes & edges inside asset nodes
-      for (const { node } of assetRoots) {
-        node.traverse((n) => {
-          if (isHelperNode(n)) return;
-          if (n.isMesh || n.isLine || n.isLineSegments || n.isPoints || n.isSprite) {
-            if (n.userData._origBBoxVis === undefined) {
-              n.userData._origBBoxVis = n.visible;
+        for (const { node } of assetRoots) {
+          node.traverse((n) => {
+            if (isHelperNode(n)) return;
+            if (n.isMesh || n.isLine || n.isLineSegments || n.isPoints || n.isSprite) {
+              if (n.userData._origBBoxVis === undefined) n.userData._origBBoxVis = n.visible;
+              n.visible = false;
             }
-            n.visible = false;
-          }
-        });
+          });
+        }
+
+        let count = 0;
+        for (const { node, depth } of assetRoots) {
+          const lBox = localBoxes.get(node);
+          if (!lBox) continue;
+          const sz = lBox.getSize(new THREE.Vector3());
+          const ctr = lBox.getCenter(new THREE.Vector3());
+          const colHex = palette[depth % palette.length];
+
+          const helper = new THREE.Group();
+          helper.name = 'AssetLocalBoundingBox';
+          helper.position.copy(ctr);
+          helper.userData._isAssetBBoxHelper = true;
+          helper.userData.isInspectorHelper = true;
+          helper.userData.roomPropRoot = node;
+
+          const boxGeo = new THREE.BoxGeometry(Math.max(0.02, sz.x), Math.max(0.02, sz.y), Math.max(0.02, sz.z));
+          const edgeGeo = new THREE.EdgesGeometry(boxGeo);
+          const edgeMat = new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: depth === 0 ? 0.95 : 0.85, toneMapped: false });
+          const wire = new THREE.LineSegments(edgeGeo, edgeMat);
+          wire.userData._isAssetBBoxHelper = true;
+          wire.raycast = () => {};
+
+          const proxyMat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.06, depthWrite: false });
+          const proxy = new THREE.Mesh(boxGeo, proxyMat);
+          proxy.userData._isAssetBBoxHelper = true;
+          proxy.userData.roomPropRoot = node;
+
+          helper.add(wire, proxy);
+          node.add(helper);
+          count++;
+        }
+        return count;
       }
-
-      // Attach rotated local-space wireframe + subtle raycastable proxy box inside each asset node
-      let count = 0;
-      for (const { node, depth } of assetRoots) {
-        const lBox = localBoxes.get(node);
-        if (!lBox) continue;
-        const sz = lBox.getSize(new THREE.Vector3());
-        const ctr = lBox.getCenter(new THREE.Vector3());
-        const colHex = palette[depth % palette.length];
-
-        const helper = new THREE.Group();
-        helper.name = 'AssetLocalBoundingBox';
-        helper.position.copy(ctr);
-        helper.userData._isAssetBBoxHelper = true;
-        helper.userData.isInspectorHelper = true;
-        helper.userData.roomPropRoot = node;
-
-        const boxGeo = new THREE.BoxGeometry(Math.max(0.02, sz.x), Math.max(0.02, sz.y), Math.max(0.02, sz.z));
-        const edgeGeo = new THREE.EdgesGeometry(boxGeo);
-        const edgeMat = new THREE.LineBasicMaterial({
-          color: colHex,
-          transparent: true,
-          opacity: depth === 0 ? 0.95 : 0.85,
-          toneMapped: false
-        });
-        const wire = new THREE.LineSegments(edgeGeo, edgeMat);
-        wire.userData._isAssetBBoxHelper = true;
-        wire.raycast = () => {};
-
-        // Faint translucent proxy mesh so SmartPlane & picking still hit the bounding box directly
-        const proxyMat = new THREE.MeshBasicMaterial({
-          color: colHex,
-          transparent: true,
-          opacity: 0.06,
-          depthWrite: false
-        });
-        const proxy = new THREE.Mesh(boxGeo, proxyMat);
-        proxy.userData._isAssetBBoxHelper = true;
-        proxy.userData.roomPropRoot = node;
-
-        helper.add(wire, proxy);
-        node.add(helper);
-        count++;
-      }
-      return count;
-    }
 
   static _finalizeBuiltAsset(THREE, def, group, opts = {}) {
-      const isWall = def.attachment === 'wall';
-      const isCeiling = def.attachment === 'ceiling';
-      const hints = {
-        defaultPlane: isWall ? 'front' : 'top',
-        surfaceKind: isWall ? 'wall' : 'floor',
-        gravityAware: Boolean(def.seatable),
-        topUpOnSurface: !isWall && !isCeiling && Boolean(def.seatable),
-        groundY: 0.0
-      };
+        const isWall = def.attachment === 'wall';
+        const isCeiling = def.attachment === 'ceiling';
+        const hints = {
+          defaultPlane: isWall ? 'front' : 'top',
+          surfaceKind: isWall ? 'wall' : 'floor',
+          gravityAware: Boolean(def.seatable),
+          topUpOnSurface: !isWall && !isCeiling && Boolean(def.seatable),
+          groundY: 0.0,
+          ...(def.accuDrawHints || {}),
+          ...(opts.accuDrawHints || {})
+        };
 
-      group.userData.assetId = def.id;
-      group.userData.assetMeta = def;
-      group.userData.cameraHint = def.cameraHint;
+        group.userData.assetId = def.id;
+        group.userData.assetMeta = def;
+        group.userData.cameraHint = def.cameraHint;
 
-      if (typeof globalThis.ScenePropKit !== 'undefined') {
-        globalThis.ScenePropKit.registerProp(group, {
-          id: opts.instanceId || def.id,
-          label: opts.label || def.name,
-          forceDefault: true,
-          accuDrawHints: hints
-        });
-      } else {
-        group.userData.isRoomPropRoot = true;
-        group.userData.roomPropId = opts.instanceId || def.id;
-        group.userData.roomPropLabel = opts.label || def.name;
-        group.userData.accuDrawHints = hints;
-      }
-
-      if (def.supportSurfaces.length > 0 && typeof globalThis.SupportSurface3D !== 'undefined') {
-        const reg = globalThis.SupportSurface3D.shared;
-        reg.THREE = THREE;
-        const owner = opts.surfaceOwner || 'workshop_assets';
-        def.supportSurfaces.forEach((surf, idx) => {
-          const sid = `${opts.instanceId || def.id}_${surf.idSuffix || idx}`;
-          reg.registerSurface({
-            id: sid,
-            label: surf.label || `${def.name} Top`,
-            owner,
-            object: group,
-            localBounds: {
-              topY: surf.topY,
-              minX: surf.minX,
-              maxX: surf.maxX,
-              minZ: surf.minZ,
-              maxZ: surf.maxZ,
-              cx: surf.cx,
-              cz: surf.cz,
-              radius: surf.radius
-            },
-            topY: surf.topY,
-            priority: surf.priority !== undefined ? surf.priority : 5
+        if (typeof globalThis.ScenePropKit !== 'undefined') {
+          globalThis.ScenePropKit.registerProp(group, {
+            id: opts.instanceId || def.id,
+            label: opts.label || def.name,
+            forceDefault: true,
+            accuDrawHints: hints
           });
-        });
-      }
+        } else {
+          group.userData.isRoomPropRoot = true;
+          group.userData.roomPropId = opts.instanceId || def.id;
+          group.userData.roomPropLabel = opts.label || def.name;
+          group.userData.accuDrawHints = hints;
+        }
 
-      if (opts.parent) opts.parent.add(group);
-      return group;
-    }
+        if (def.supportSurfaces.length > 0 && typeof globalThis.SupportSurface3D !== 'undefined') {
+          const reg = globalThis.SupportSurface3D.shared;
+          reg.THREE = THREE;
+          const owner = opts.surfaceOwner || 'workshop_assets';
+          def.supportSurfaces.forEach((surf, idx) => {
+            const sid = `${opts.instanceId || def.id}_${surf.idSuffix || idx}`;
+            reg.registerSurface({
+              id: sid,
+              label: surf.label || `${def.name} Top`,
+              owner,
+              object: group,
+              localBounds: {
+                topY: surf.topY,
+                minX: surf.minX,
+                maxX: surf.maxX,
+                minZ: surf.minZ,
+                maxZ: surf.maxZ,
+                cx: surf.cx,
+                cz: surf.cz,
+                radius: surf.radius
+              },
+              topY: surf.topY,
+              priority: surf.priority !== undefined ? surf.priority : 5
+            });
+          });
+        }
+
+        if (opts.parent) opts.parent.add(group);
+        return group;
+      }
 }
 
 AssetCatalog.registerCoreAssets();
