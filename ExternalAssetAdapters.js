@@ -606,108 +606,159 @@ class ExternalAssetAdapters {
     }
 
   static _registerPiano3D(AC, resolve, tagAndCap) {
-        AC.register({
-          id: 'studio_monitor_3d',
-          name: 'Walnut & Aluminum Studio Monitor (GlowTunes TV)',
-          category: 'external-app',
-          attachment: 'tabletop',
-          seatable: true,
-          sourceType: 'external-app',
-          sourceUrl: 'WorkshopAssets/StudioMonitor3D.js',
-          isAsync: true,
-          async buildAsync(ctx, g, opts = {}) {
-            await ThreeJSLoader.loadGlobal('StudioMonitor3D', resolve('WorkshopAssets/StudioMonitor3D.js'), { optional: true });
-            if (typeof globalThis.StudioMonitor3D?.mountInto === 'function') {
-              const mon = globalThis.StudioMonitor3D.mountInto(opts.app || { THREE: ctx.THREE }, g, {
-                position: [0, 0, 0],
-                rotationY: 0,
-                screenW: opts.screenW || 0.66,
-                screenH: opts.screenH || 0.37,
-                standH: opts.standH || 0.14,
-                bigScale: opts.bigScale || 3.25,
-                bigLiftY: opts.bigLiftY !== undefined ? opts.bigLiftY : 0.42,
-                bigForwardZ: opts.bigForwardZ !== undefined ? opts.bigForwardZ : 0.62,
-                title: opts.title || 'GLOWTUNES STUDIO',
-                subtitle: opts.subtitle || 'Click 📺 TV Mode or 🔍 Big TV to expand!'
-              });
-              g.userData.monitorInstance = mon;
-              g.userData.loadedSourceUrl = 'WorkshopAssets/StudioMonitor3D.js';
-              g.userData.updateFn = (dt) => mon.update(dt);
-              g.userData.disposeFn = () => mon.dispose();
-              tagAndCap(g, mon, {
-                cameraHint: { dir: [0.08, 0.16, 0.98], distance: 1.05, targetOffset: [0, 0.32, 0] },
-                contextTitle: '🖥️ Studio OLED Monitor',
-                contextActions: [
-                  { label: '🔍 Big / Small TV', onClick: () => mon.toggleBigMode() },
-                  { label: '📺 YouTube on TV', onClick: () => opts.onMonitorMode?.() || opts.onPlayAlong?.() },
-                  { label: '🎵 Piano Studio', onClick: () => opts.onPlayAlong?.() },
-                  { label: '🌌 Stage Mode', onClick: () => opts.onStageMode?.() }
-                ]
-              });
+          AC.register({
+            id: 'piano_midi_controller',
+            name: 'iCON iKeyboard X MIDI Panel (PianoMidiController)',
+            category: 'external-app',
+            attachment: 'tabletop',
+            seatable: true,
+            sourceType: 'external-app',
+            sourceUrl: 'PianoMidiController/PianoMidiController.js',
+            isAsync: true,
+            async buildAsync(ctx, g, opts = {}) {
+              const deps = [
+                ['MidiInputHandler', 'Library/MidiInputHandler.js'],
+                ['MidiControlBridge', 'Library/MidiControlBridge.js'],
+                ['ControlPanelModel', 'PianoMidiController/ControlPanelModel.js'],
+                ['ControlPanelSvgRenderer', 'PianoMidiController/ControlPanelSvgRenderer.js'],
+                ['ControlPanel3DBuilder', 'PianoMidiController/ControlPanel3DBuilder.js'],
+                ['PianoMidiController', 'PianoMidiController/PianoMidiController.js']
+              ];
+              for (const [gn, rel] of deps) {
+                await ThreeJSLoader.loadGlobal(gn, resolve(rel), { optional: true });
+              }
+              if (typeof globalThis.PianoMidiController === 'function') {
+                const pmc = new globalThis.PianoMidiController({ finishPreset: opts.finishPreset || 'classic' });
+                const built = pmc.buildInto(ctx.THREE, g, { skipPropRegister: true });
+                pmc.initMidiBridge({ autoEnable: Boolean(opts.midiEnabled) }).catch(() => {});
+                g.userData.pianoMidiCtrl = pmc;
+                g.userData.loadedSourceUrl = 'PianoMidiController/PianoMidiController.js';
+                g.userData.disposeFn = () => pmc.destroy?.();
+                tagAndCap(g, pmc, {
+                  contextTitle: '🎛️ iCON iKeyboard X Panel',
+                  contextActions: [
+                    { label: '🪄 Guided Learn', onClick: () => pmc.openMidiLearnWizard?.() }
+                  ]
+                });
+                void built;
+              }
             }
-          }
-        });
+          });
 
-        AC.register({
-          id: 'electronic_piano_3d',
-          name: 'Walnut Wood Studio Keyboard (Piano3D)',
-          category: 'external-app',
-          attachment: 'tabletop',
-          seatable: true,
-          sourceType: 'external-app',
-          sourceUrl: 'Piano3D/src/Piano3DAsset.js',
-          isAsync: true,
-          async buildAsync(ctx, g, opts = {}) {
-            const deps = [
-              ['GeometryUtils3d', 'AardvarkPlaylist/piano3d/utils/GeometryUtils3d.js'],
-              ['KeyGeometry', 'AardvarkPlaylist/piano3d/KeyGeometry.js'],
-              ['KeyVisuals', 'AardvarkPlaylist/piano3d/KeyVisuals.js'],
-              ['KeyboardCase3D', 'Piano3D/src/KeyboardCase3D.js'],
-              ['HologramProjector3D', 'Piano3D/src/HologramProjector3D.js'],
-              ['GlbQueryTools', 'Piano3D/src/GlbQueryTools.js'],
-              ['GlbInspectorKit', 'Library/GlbInspectorKit.js'],
-              ['FallingNotes3D', 'Piano3D/src/FallingNotes3D.js'],
-              ['PianoEffects3D', 'Piano3D/src/PianoEffects3D.js'],
-              ['GlowTunesBridge', 'Piano3D/src/GlowTunesBridge.js'],
-              ['PianoPerformanceKit', 'Library/PianoPerformanceKit.js'],
-              ['Piano3DAsset', 'Piano3D/src/Piano3DAsset.js']
-            ];
-            for (const [gn, rel] of deps) {
-              await ThreeJSLoader.loadGlobal(gn, resolve(rel), { optional: true });
+          AC.register({
+            id: 'studio_monitor_3d',
+            name: 'Walnut & Aluminum Studio Monitor (GlowTunes TV)',
+            category: 'external-app',
+            attachment: 'tabletop',
+            seatable: true,
+            sourceType: 'external-app',
+            sourceUrl: 'WorkshopAssets/StudioMonitor3D.js',
+            isAsync: true,
+            async buildAsync(ctx, g, opts = {}) {
+              await ThreeJSLoader.loadGlobal('StudioMonitor3D', resolve('WorkshopAssets/StudioMonitor3D.js'), { optional: true });
+              if (typeof globalThis.StudioMonitor3D?.mountInto === 'function') {
+                const mon = globalThis.StudioMonitor3D.mountInto(opts.app || { THREE: ctx.THREE }, g, {
+                  position: [0, 0, 0],
+                  rotationY: 0,
+                  screenW: opts.screenW || 0.66,
+                  screenH: opts.screenH || 0.37,
+                  standH: opts.standH || 0.14,
+                  bigScale: opts.bigScale || 3.25,
+                  bigLiftY: opts.bigLiftY !== undefined ? opts.bigLiftY : 0.42,
+                  bigForwardZ: opts.bigForwardZ !== undefined ? opts.bigForwardZ : 0.62,
+                  title: opts.title || 'GLOWTUNES STUDIO',
+                  subtitle: opts.subtitle || 'Click 📺 YouTube on TV or 🔍 Big TV to expand!'
+                });
+                g.userData.monitorInstance = mon;
+                g.userData.loadedSourceUrl = 'WorkshopAssets/StudioMonitor3D.js';
+                g.userData.updateFn = (dt) => mon.update(dt);
+                g.userData.disposeFn = () => mon.dispose();
+                tagAndCap(g, mon, {
+                  cameraHint: { dir: [0.08, 0.16, 0.98], distance: 1.05, targetOffset: [0, 0.32, 0] },
+                  contextTitle: '🖥️ Studio OLED Monitor',
+                  contextActions: [
+                    { label: '🔍 Big / Small TV', onClick: () => mon.toggleBigMode() },
+                    { label: '📺 YouTube on TV', onClick: () => opts.onMonitorMode?.() || opts.onPlayAlong?.() },
+                    { label: '🎵 Piano Studio', onClick: () => opts.onPlayAlong?.() },
+                    { label: '🌌 Stage Mode', onClick: () => opts.onStageMode?.() }
+                  ]
+                });
+              }
             }
-            if (typeof globalThis.Piano3DAsset?.mountInto === 'function') {
-              const piano = globalThis.Piano3DAsset.mountInto(opts.app || { THREE: ctx.THREE }, g, {
-                position: [0, 0, 0],
-                rotationY: 0,
-                caseStyle: opts.caseStyle || 'wood',
-                showLegs: Boolean(opts.showLegs),
-                rainbowKeys: Boolean(opts.rainbowKeys),
-                targetWidth: opts.targetWidth || 0.88,
-                whiteKeyHeight: opts.whiteKeyHeight !== undefined ? opts.whiteKeyHeight : 0.72,
-                minMidi: opts.minMidi !== undefined ? opts.minMidi : 36,
-                maxMidi: opts.maxMidi !== undefined ? opts.maxMidi : 84
-              });
-              g.userData.pianoInstance = piano;
-              g.userData.loadedSourceUrl = 'Piano3D/src/Piano3DAsset.js';
-              g.userData.updateFn = (dt) => piano.update(dt);
-              g.userData.disposeFn = () => piano.dispose();
-              tagAndCap(g, piano, {
-                midiTarget: 'piano',
-                midiLabel: '🎹 MIDI Keyboard',
-                cameraHint: { dir: [0.35, 0.45, 0.82], distance: 1.35, targetOffset: [0, 0.32, 0] },
-                contextTitle: '🎹 Walnut Wood Keyboard',
-                contextActions: [
-                  { label: '🎵 Piano Studio', onClick: () => piano.openStudioDialog?.(opts.env || null, 'playlists') },
-                  { label: '🖥️ TV Mode', onClick: () => piano.openGlowTunesDialog?.(opts.env || null, 'monitor') },
-                  { label: '🌌 Stage Mode', onClick: () => piano.openGlowTunesDialog?.(opts.env || null, 'stage') },
-                  { label: '🎹 Demo', onClick: () => piano.playDemo() },
-                  { label: '⚙ 3D Settings', onClick: () => piano.openStudioDialog?.(opts.env || null, 'piano3d') }
-                ]
-              });
+          });
+
+          AC.register({
+            id: 'electronic_piano_3d',
+            name: 'Walnut Wood Studio Keyboard (Piano3D)',
+            category: 'external-app',
+            attachment: 'tabletop',
+            seatable: true,
+            sourceType: 'external-app',
+            sourceUrl: 'Piano3D/src/Piano3DAsset.js',
+            isAsync: true,
+            async buildAsync(ctx, g, opts = {}) {
+              const deps = [
+                ['GeometryUtils3d', 'AardvarkPlaylist/piano3d/utils/GeometryUtils3d.js'],
+                ['KeyGeometry', 'AardvarkPlaylist/piano3d/KeyGeometry.js'],
+                ['KeyVisuals', 'AardvarkPlaylist/piano3d/KeyVisuals.js'],
+                ['MidiInputHandler', 'Library/MidiInputHandler.js'],
+                ['MidiControlBridge', 'Library/MidiControlBridge.js'],
+                ['ControlPanelModel', 'PianoMidiController/ControlPanelModel.js'],
+                ['ControlPanelSvgRenderer', 'PianoMidiController/ControlPanelSvgRenderer.js'],
+                ['ControlPanel3DBuilder', 'PianoMidiController/ControlPanel3DBuilder.js'],
+                ['KeyboardCase3D', 'Piano3D/src/KeyboardCase3D.js'],
+                ['HologramProjector3D', 'Piano3D/src/HologramProjector3D.js'],
+                ['GlbQueryTools', 'Piano3D/src/GlbQueryTools.js'],
+                ['GlbInspectorKit', 'Library/GlbInspectorKit.js'],
+                ['FallingNotes3D', 'Piano3D/src/FallingNotes3D.js'],
+                ['PianoEffects3D', 'Piano3D/src/PianoEffects3D.js'],
+                ['GlowTunesBridge', 'Piano3D/src/GlowTunesBridge.js'],
+                ['PianoPerformanceKit', 'Library/PianoPerformanceKit.js'],
+                ['Piano3DAsset', 'Piano3D/src/Piano3DAsset.js']
+              ];
+              for (const [gn, rel] of deps) {
+                await ThreeJSLoader.loadGlobal(gn, resolve(rel), { optional: true });
+              }
+              if (typeof globalThis.Piano3DAsset?.mountInto === 'function') {
+                const piano = globalThis.Piano3DAsset.mountInto(opts.app || { THREE: ctx.THREE }, g, {
+                  position: [0, 0, 0],
+                  rotationY: 0,
+                  caseStyle: opts.caseStyle || 'wood',
+                  midiPanelStyle: opts.midiPanelStyle || 'walnut-clean',
+                  showLegs: Boolean(opts.showLegs),
+                  rainbowKeys: opts.rainbowKeys !== undefined ? opts.rainbowKeys : 'pastel',
+                  targetWidth: opts.targetWidth || 0.88,
+                  whiteKeyHeight: opts.whiteKeyHeight !== undefined ? opts.whiteKeyHeight : 0.72,
+                  minMidi: opts.minMidi !== undefined ? opts.minMidi : 36,
+                  maxMidi: opts.maxMidi !== undefined ? opts.maxMidi : 84
+                });
+                if (piano.midiPanelStyle && piano.midiPanelStyle !== 'none') {
+                  piano.ensurePanelMidiBridge?.().catch(() => {});
+                  piano.setupMidiKeyInput?.().catch(() => {});
+                }
+                g.userData.pianoInstance = piano;
+                g.userData.loadedSourceUrl = 'Piano3D/src/Piano3DAsset.js';
+                g.userData.updateFn = (dt) => piano.update(dt);
+                g.userData.disposeFn = () => piano.dispose();
+                tagAndCap(g, piano, {
+                  midiTarget: 'piano',
+                  midiLabel: '🎹 MIDI Keyboard',
+                  cameraHint: { dir: [0.35, 0.45, 0.82], distance: 1.35, targetOffset: [0, 0.32, 0] },
+                  contextTitle: '🎹 Walnut Wood Keyboard',
+                  contextActions: [
+                    { label: '🎵 Piano Studio', onClick: () => piano.openStudioDialog?.(opts.env || null, 'playlists') },
+                    { label: '🖥️ TV Mode', onClick: () => piano.openGlowTunesDialog?.(opts.env || null, 'monitor') },
+                    { label: '🌌 Stage Mode', onClick: () => piano.openGlowTunesDialog?.(opts.env || null, 'stage') },
+                    { label: '🎛️ Panel 2D', onClick: () => piano.openPanel2DOverlay?.(opts.env || null) },
+                    { label: '🪄 MIDI Learn', onClick: () => piano.openPanelMidiLearnWizard?.(opts.env || null) },
+                    { label: '🎹 Demo', onClick: () => piano.playDemo() },
+                    { label: '⚙ 3D Settings', onClick: () => piano.openStudioDialog?.(opts.env || null, 'piano3d') }
+                  ]
+                });
+              }
             }
-          }
-        });
-      }
+          });
+        }
 }
 
 globalThis.ExternalAssetAdapters = ExternalAssetAdapters;
